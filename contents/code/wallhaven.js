@@ -1257,7 +1257,7 @@ function searchDedupeFingerprint(cfg) {
 }
 
 function pluginVersion() {
-    return "3.7.0";
+    return "3.7.1";
 }
 
 function buildPresetFromConfig(name, cfg) {

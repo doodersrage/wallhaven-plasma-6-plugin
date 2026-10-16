@@ -2,7 +2,7 @@
 
 Fetch and cycle wallpapers from [wallhaven.cc](https://wallhaven.cc) on KDE Plasma 6: search, collections, favorites, slideshow effects, offline cache, presets, and full control from the panel, keyboard, KRunner, or D-Bus.
 
-**Current version:** 3.7.0  
+**Current version:** 3.7.1  
 **KDE Store / OpenDesktop:** [Wallhaven Extended (p/2368647)](https://www.opendesktop.org/p/2368647/)  
 **Releases:** [GitHub Releases](https://github.com/doodersrage/wallhaven-plasma-6-plugin/releases)
 
@@ -109,6 +109,10 @@ Full guide: [docs/CONTROL.md](docs/CONTROL.md).
 | [packaging/README.md](packaging/README.md) | Downstream packaging |
 
 ---
+
+## What's new in 3.7.1
+- **Motion effects on the Essentials page**: Ken Burns (slow pan/zoom) and parallax can be seen and switched off without opening All settings
+- Installing from the KDE Store? Pick the newest file in *Get New Wallpaper Plugins*; older builds lack the fixes for a blank desktop after login
 
 ## What's new in 3.7.0
 - **API key privacy**: with KWallet, the key is read straight from the wallet and kept in memory. It is no longer copied into the wallpaper settings file, a temp file, or a process command line (older copies are removed on upgrade)

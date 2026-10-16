@@ -43,6 +43,11 @@
     </screenshot>
   </screenshots>
     <releases>
+    <release version="3.7.1" date="2026-10-16">
+      <description>
+        <p>The Essentials settings page now shows the Ken Burns (slow pan/zoom) and parallax effects, so a moving wallpaper is easy to trace back to its setting.</p>
+      </description>
+    </release>
     <release version="3.7.0" date="2026-10-01">
       <description>
         <p>The API key loaded from KWallet now stays in memory instead of being copied into the settings file. Settings changed in the dialog apply immediately. The wallpaper and panel widget react to D-Bus signals instead of polling, and the D-Bus helper no longer runs shell scripts.</p>

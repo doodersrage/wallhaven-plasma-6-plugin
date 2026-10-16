@@ -36,7 +36,7 @@ service, and restarts plasmashell.
 
 ## Before bumping version
 
-1. Update `metadata.json`, `plasmoid/metadata.json`, `contents/code/wallhaven.js`, `CHANGELOG.md`, `metainfo/`
+1. Update `metadata.json`, `plasmoid/metadata.json`, `contents/code/wallhaven.js`, `tools/wallhaven-dbus.py` (`GetPluginVersion`), `packaging/`, `README.md`, `CHANGELOG.md`, `metainfo/`
 2. `./dev-helper.sh sync-i18n && ./scripts/check-i18n.sh`
 3. `./dev-helper.sh check && ./dev-helper.sh package && ./scripts/validate-packaging.sh`
 4. Capture screenshots: `./scripts/capture-screenshots.sh --list` then run interactively

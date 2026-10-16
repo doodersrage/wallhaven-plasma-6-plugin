@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.7.1 — 2026-10-16
 
 ### Changed
 - **Motion effects are visible on the Essentials page** — Ken Burns (slow pan/zoom) and parallax used to be reachable only under All settings, so a zooming wallpaper was hard to trace back to its setting. Essentials now has a *Motion* row with both, and says when Reduced motion overrides them

@@ -1,5 +1,5 @@
 Name:           wallhaven-plasma
-Version:        3.7.0
+Version:        3.7.1
 Release:        1%{?dist}
 Summary:        Wallhaven wallpaper plugin for KDE Plasma 6
 License:        GPL-2.0-or-later
@@ -61,6 +61,9 @@ sed -i 's|/home/USER/.local/share/wallhaven-plasma/tools|%{_datadir}/wallhaven-p
 %{_datadir}/applications/wallhaven-preset.desktop
 
 %changelog
+* Fri Oct 16 2026 Wallhaven Plasma Port <wallhaven@local> - 3.7.1-1
+- Ken Burns and parallax shown on the Essentials settings page; engine split
+  out of main.qml; tests for installs without the D-Bus helper
 * Thu Oct 01 2026 Wallhaven Plasma Port <wallhaven@local> - 3.7.0-1
 - Keep the KWallet API key out of the config file; D-Bus signals instead of polling;
   settings changes apply immediately; no shell in the D-Bus helper
