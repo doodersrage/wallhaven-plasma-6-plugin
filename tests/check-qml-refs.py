@@ -356,7 +356,9 @@ def main() -> int:
     exports = js_exports(JS)
     main_info = infos[UI / "main.qml"]
     root_members = main_info.members.get("", set()) | BASE_MEMBERS
-    engine_members = main_info.members.get("engine", set())
+    engine_info = infos.get(UI / "Engine.qml")
+    engine_members = (engine_info.members.get("", set()) | BASE_MEMBERS if engine_info
+                      else main_info.members.get("engine", set()))
     dbus_info = infos.get(UI / "DBusHelper.qml")
     dbus_members = (dbus_info.members.get("", set()) if dbus_info else main_info.members.get("dbusHelper", set()))
     problems: list[str] = []

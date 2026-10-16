@@ -7,7 +7,7 @@ cd "${ROOT}"
 
 MAIN_XML="${ROOT}/contents/config/main.xml"
 CONFIG_QML="${ROOT}/contents/ui/config.qml"
-MAIN_QML="${ROOT}/contents/ui/main.qml"
+ENGINE_QML="${ROOT}/contents/ui/Engine.qml"
 
 # Runtime / engine-managed — no settings UI alias required.
 INTERNAL_KEYS=(
@@ -43,9 +43,9 @@ extract_cfg_keys() {
 }
 
 extract_config_object_keys() {
-    awk '/function configObject\(\)/,/^        \}$/ {
+    awk '/function configObject\(\)/,/^    \}$/ {
         if (match($0, /([A-Za-z0-9_]+): cfg\./, m)) print m[1]
-    }' "${MAIN_QML}" | sort -u
+    }' "${ENGINE_QML}" | sort -u
 }
 
 xml_keys="$(extract_xml_keys)"
@@ -58,7 +58,7 @@ echo "==> Config wiring audit"
 
 for key in "${CONFIG_OBJECT_REQUIRED[@]}"; do
     if ! grep -qx "${key}" <<< "${object_keys}"; then
-        echo "ERROR: ${key} missing from engine.configObject() in contents/ui/main.qml" >&2
+        echo "ERROR: ${key} missing from engine.configObject() in contents/ui/Engine.qml" >&2
         errors=$((errors + 1))
     fi
 done

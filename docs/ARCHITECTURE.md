@@ -6,7 +6,8 @@ Wallhaven for Plasma 6 is a **wallpaper plugin** (runs inside `plasmashell`), a 
 
 | Piece | Path | Role |
 |-------|------|------|
-| Wallpaper engine | `contents/ui/main.qml` | Slideshow engine, image layers and transitions, blank/wake recovery, settings watchers |
+| Wallpaper root | `contents/ui/main.qml` | Image layers and transitions, blank/wake recovery, settings watchers, entry points |
+| Slideshow engine | `contents/ui/Engine.qml` | API requests and retries, picking, history, seen/blocked ids, offline/local fallbacks, preloading, next/previous |
 | D-Bus client | `contents/ui/DBusHelper.qml` | Every call to the helper service; replies unwrapped to plain values |
 | API key | `contents/ui/ApiKeyStore.qml` | Key from KWallet held in memory; never written to the config |
 | API health | `contents/ui/ApiHealth.qml` | Last result, shared 429 latch, soft-offline entry/exit, quiet outage probe |
@@ -27,7 +28,7 @@ Logic stays in a **single** `wallhaven.js` pragma library so Plasma QML can impo
 
 ### How the QML pieces fit
 
-`main.qml` instantiates each component with `host: root` (and `dbus`, `engine` where needed). Components reach the rest of the wallpaper only through `host.<member>`; `main.qml` keeps aliases and thin entry points under the names the engine and the settings dialog (`liveWallpaper.<member>`) already use. `tests/check-qml-refs.py` verifies that every `host.*`, `engine.*`, `dbus.*`, `Wallhaven.*` and `liveWallpaper.*` reference resolves.
+`main.qml` instantiates each component with `host: root` (and `dbus`, `engine` where needed; `Engine` also takes `apiState`, `diskCache`, `controlBus` and `kenBurns`). Components reach the rest of the wallpaper only through `host.<member>`; `main.qml` keeps aliases and thin entry points under the names the engine and the settings dialog (`liveWallpaper.<member>`) already use. `tests/check-qml-refs.py` verifies that every `host.*`, `engine.*`, `dbus.*`, `Wallhaven.*` and `liveWallpaper.*` reference resolves.
 
 ## Data flow
 

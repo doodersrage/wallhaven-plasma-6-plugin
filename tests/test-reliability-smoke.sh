@@ -95,7 +95,7 @@ match_q 'fadeBlackOut.stop()' "${MAIN}"
 match_q 'wallpaperIsVisible()' "${MAIN}"
 
 # Offline fallback must require a visible frame before keeping currentUrl.
-match_q 'currentSrc && root\.wallpaperIsVisible\(\)' "${MAIN}" || {
+match_q 'currentSrc && (root|host)\.wallpaperIsVisible\(\)' "${MAIN}" || {
     echo "tryOfflineFallback must keep current when wallpaperIsVisible()" >&2
     exit 1
 }
@@ -107,7 +107,7 @@ match_q --fixed-strings 'Wallhaven.shouldBroadcastSyncAdvance(fromSync)' "${MAIN
 
 # Nav controls must queue while busy and flush in endBusy.
 match_q '_pendingControlCmd =' "${MAIN}"
-match_q 'root\._pendingControlCmd' "${MAIN}"
+match_q '(root|host)\._pendingControlCmd' "${MAIN}"
 
 # Cache-advance throttle returns false (not a successful advance).
 match_q 'Not a successful advance' "${MAIN}"
