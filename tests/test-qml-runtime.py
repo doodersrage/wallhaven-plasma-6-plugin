@@ -92,6 +92,20 @@ QML_HOST = ROOT / "tests" / "qml-host.py"
 QML_HOST_PYTHON = find_host_python()
 REQUIRED_MODULES = ("org.kde.plasma.workspace.dbus", "org.kde.kirigami", "org.kde.notification", "org.kde.plasma.core")
 
+PRIVATE_BUS_CONFIG = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"""
+
 if os.environ.get("WALLHAVEN_TEST_PRIVATE_BUS") != "1":
     missing = [m for m in REQUIRED_MODULES if not find_qml_module(m)]
     if not QML_HOST_PYTHON or missing or not shutil.which("dbus-run-session"):
@@ -103,7 +117,15 @@ if os.environ.get("WALLHAVEN_TEST_PRIVATE_BUS") != "1":
         print(f"SKIP: QML runtime test (missing {why})")
         sys.exit(0)
     env = dict(os.environ, WALLHAVEN_TEST_PRIVATE_BUS="1")
-    sys.exit(subprocess.call(["dbus-run-session", "--", sys.executable, __file__, *sys.argv[1:]], env=env))
+    # No service directories: nothing installed on this machine (the real
+    # wallhaven-dbus.py, gvfs, ...) may be activated onto the private bus.
+    with tempfile.NamedTemporaryFile("w", suffix=".conf", prefix="wallhaven-test-bus-") as bus_conf:
+        bus_conf.write(PRIVATE_BUS_CONFIG)
+        bus_conf.flush()
+        sys.exit(subprocess.call(
+            ["dbus-run-session", f"--config-file={bus_conf.name}", "--", sys.executable, __file__, *sys.argv[1:]],
+            env=env,
+        ))
 
 import dbus  # noqa: E402
 import dbus.service  # noqa: E402
@@ -232,6 +254,14 @@ Window {
                     for (var key in args[0])
                         w.configuration[key] = args[0][key];
                     console.log("HARNESS-CALL " + call.ts + " null");
+                    return;
+                }
+                if (call.fn === "__get") {
+                    // Read settings back, as the next plasmashell start would load them.
+                    var out = {};
+                    for (var i = 0; i < args.length; i++)
+                        out[args[i]] = w.configuration[args[i]];
+                    console.log("HARNESS-CALL " + call.ts + " " + JSON.stringify(out));
                     return;
                 }
                 if (call.fn === "__set") {
@@ -504,6 +534,8 @@ class RuntimeBase(unittest.TestCase):
 
     wallet_key = ""
     config_overrides: dict = {}
+    # False: no wallhaven-dbus.py on the bus, as after a KDE Store install.
+    start_service = True
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -551,17 +583,20 @@ class RuntimeBase(unittest.TestCase):
         cls.env.pop("WAYLAND_DISPLAY", None)
         cls.env.pop("DISPLAY", None)
 
-        cls.service = subprocess.Popen(
-            [sys.executable, str(SERVICE)], env=cls.env,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-        )
         cls.bus = dbus.SessionBus()
-        deadline = time.time() + 10
-        while time.time() < deadline and not cls.bus.name_has_owner(BUS_NAME):
-            if cls.service.poll() is not None:
-                raise RuntimeError("service exited early:\n" + (cls.service.stdout.read() or ""))
-            time.sleep(0.05)
-        cls.iface = dbus.Interface(cls.bus.get_object(BUS_NAME, "/Wallhaven"), IFACE)
+        cls.service = None
+        cls.iface = None
+        if cls.start_service:
+            cls.service = subprocess.Popen(
+                [sys.executable, str(SERVICE)], env=cls.env,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            )
+            deadline = time.time() + 10
+            while time.time() < deadline and not cls.bus.name_has_owner(BUS_NAME):
+                if cls.service.poll() is not None:
+                    raise RuntimeError("service exited early:\n" + (cls.service.stdout.read() or ""))
+                time.sleep(0.05)
+            cls.iface = dbus.Interface(cls.bus.get_object(BUS_NAME, "/Wallhaven"), IFACE)
         cls._screensaver_name = dbus.service.BusName("org.freedesktop.ScreenSaver", cls.bus)
         cls.screensaver = FakeScreenSaver(cls.bus, "/org/freedesktop/ScreenSaver")
         cls.screensaver_legacy = FakeScreenSaver(cls.bus, "/ScreenSaver")
@@ -574,13 +609,14 @@ class RuntimeBase(unittest.TestCase):
         for saver in (cls.screensaver, cls.screensaver_legacy):
             saver.remove_from_connection()
         del cls._screensaver_name
-        cls.service.terminate()
-        try:
-            cls.service.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            cls.service.kill()
-        if cls.service.stdout is not None:
-            cls.service.stdout.close()
+        if cls.service is not None:
+            cls.service.terminate()
+            try:
+                cls.service.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                cls.service.kill()
+            if cls.service.stdout is not None:
+                cls.service.stdout.close()
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     # --- helpers
@@ -982,6 +1018,151 @@ class PollingFallbackTests(RuntimeBase):
         self.assertTrue(self.wait_for(lambda: self.status().get("paused") is False, 5))
         errors = [e for e in self.qml.errors() if "BusSignals" not in e and "unavailable.on.purpose" not in e]
         self.assertFalse(errors, "\n".join(errors[:40]))
+
+
+class NoHelperTests(RuntimeBase):
+    """KDE Store install: only the wallpaper package, no D-Bus helper on the bus."""
+
+    start_service = False
+    config_overrides = dict(WallpaperRuntimeTests.config_overrides, ApiKey="", UseKWalletForApiKey=False)
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.seed_cache()
+        cls.prepare_stubs()
+        cls.start_wallpaper()
+
+    def test_cached_wallpaper_shows_after_restart(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        self.assertTrue(
+            self.wait_for(lambda: self.qml.state().get("visible") is True, 15),
+            f"no wallpaper on screen: {self.qml.state()}\n" + self.qml.tail(60),
+        )
+        self.pump(6)
+        self.assertIs(self.qml.state().get("visible"), True, self.qml.tail(60))
+        self.assertIs(self.qml.state().get("dbusServiceAvailable"), False)
+
+
+class FakeWallhaven(threading.Thread):
+    """wallhaven.cc on localhost: one search result and its image."""
+
+    WALLPAPER_ID = "zz9fake"
+
+    def __init__(self) -> None:
+        super().__init__(daemon=True)
+        import http.server
+
+        image = png_bytes(320, 180, (30, 140, 200))
+        owner = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args) -> None:
+                pass
+
+            def do_HEAD(self) -> None:
+                self.send_response(200)
+                self.end_headers()
+
+            def do_GET(self) -> None:
+                if self.path.startswith("/api/v1/search"):
+                    wid = owner.WALLPAPER_ID
+                    img = f"{owner.base}/full/{wid}.png"
+                    body = json.dumps({"data": [{
+                        "id": wid, "url": f"{owner.base}/w/{wid}", "path": img,
+                        "dimension_x": 320, "dimension_y": 180, "resolution": "320x180", "ratio": "1.78",
+                        "category": "general", "purity": "sfw", "colors": ["#1e8cc8"], "file_type": "image/png",
+                        "thumbs": {"large": img, "original": img, "small": img},
+                    }], "meta": {"current_page": 1, "last_page": 1, "per_page": 24, "total": 1}}).encode()
+                    ctype = "application/json"
+                elif self.path.startswith("/full/") or self.path.startswith("/lg/"):
+                    body, ctype = image, "image/png"
+                else:
+                    body, ctype = b"{}", "application/json"
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def run(self) -> None:
+        self.server.serve_forever()
+
+    def stop(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class NoHelperOnlineRestartTests(RuntimeBase):
+    """KDE Store install, first login online, then a reboot: the wallpaper must come back.
+
+    No D-Bus helper and no pre-seeded cache; wallhaven.cc is a local fake server.
+    """
+
+    start_service = False
+    config_overrides = dict(
+        WallpaperRuntimeTests.config_overrides,
+        ApiKey="", UseKWalletForApiKey=False, OfflineOnlyMode=False, DiskCacheIndexJson="",
+        SyncLockScreen=False, RandomInterval=0,
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.fake = FakeWallhaven()
+        cls.fake.start()
+        for key in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"):
+            cls.env.pop(key, None)
+        cls.prepare_stubs()
+        shutil.copytree(ROOT / "contents", cls.tmp / "contents")
+        for path in list((cls.tmp / "contents").rglob("*.qml")) + list((cls.tmp / "contents").rglob("*.js")):
+            text = path.read_text(encoding="utf-8")
+            patched = (text.replace("https://th.wallhaven.cc", cls.fake.base)
+                       .replace("https://w.wallhaven.cc", cls.fake.base)
+                       .replace("https://wallhaven.cc", cls.fake.base))
+            if patched != text:
+                path.write_text(patched, encoding="utf-8")
+        cls.start_wallpaper(cls.tmp / "contents" / "ui")
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.fake.stop()
+        super().tearDownClass()
+
+    def test_wallpaper_survives_a_restart(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        wid = FakeWallhaven.WALLPAPER_ID
+        self.assertTrue(
+            self.wait_for(lambda: self.qml.state().get("visible") is True
+                          and self.qml.state().get("currentWallpaperId") == wid, 25),
+            f"first login never showed the online wallpaper: {self.qml.state()}\n" + self.qml.tail(60),
+        )
+        # Give the disk-cache save and the debounced config write time to run.
+        self.pump(5)
+        keys = ["DiskCacheIndexJson", "PreviewWallpaperId", "CacheNamespace"]
+        saved = self.call("__get", *keys)
+        cached = sorted(p.name for p in self.cache.glob("wallhaven-cache-*"))
+        self.assertTrue(cached, "nothing written to the disk cache\n" + self.qml.tail(60))
+        self.assertIn(wid, saved["DiskCacheIndexJson"] or "", "cache index not saved to config")
+
+        # "Reboot": a new plasmashell with the saved settings and wallhaven.cc unreachable.
+        self.qml.stop()
+        self.fake.stop()
+        config = json.loads(self.config_file.read_text(encoding="utf-8"))
+        config.update(saved)
+        self.config_file.write_text(json.dumps(config), encoding="utf-8")
+        type(self).qml = None
+        self.start_wallpaper(self.tmp / "contents" / "ui")
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        self.assertTrue(
+            self.wait_for(lambda: self.qml.state().get("visible") is True, 15),
+            f"blank desktop after restart: {self.qml.state()}\n" + self.qml.tail(60),
+        )
+        self.assertEqual(self.qml.state()["currentWallpaperId"], wid)
+        self.assertTrue(self.qml.state()["currentUrl"].startswith("file://"), self.qml.state())
 
 
 class SettingsDialogRuntimeTests(RuntimeBase):
