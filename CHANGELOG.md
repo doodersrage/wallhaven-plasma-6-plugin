@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Motion effects are visible on the Essentials page** — Ken Burns (slow pan/zoom) and parallax used to be reachable only under All settings, so a zooming wallpaper was hard to trace back to its setting. Essentials now has a *Motion* row with both, and says when Reduced motion overrides them
+- The slideshow engine moved out of `main.qml` into `Engine.qml` (with its retry/status timers and preload images); no behaviour change
+
+### Tests
+- The runtime tests run on a bus with no service directories, so an installed `wallhaven-dbus.py` (or gvfs) can no longer be D-Bus-activated into them
+- New: the wallpaper without the D-Bus helper (a KDE Store install) shows the cached wallpaper at start, and a first login online followed by a restart brings the same wallpaper back from the disk cache (against a local fake wallhaven.cc)
+
 ## 3.7.0 — 2026-10-01
 
 ### Security

@@ -1322,6 +1322,35 @@ ColumnLayout {
             }
         }
 
+        // Ken Burns and parallax move the image all the time; keep them in sight
+        // here so a zooming wallpaper can be traced back to its setting.
+        ColumnLayout {
+            Kirigami.FormData.label: i18n("Motion:")
+            spacing: 0
+
+            QtControls2.CheckBox {
+                text: i18n("Slow pan/zoom")
+                enabled: !reducedMotionCheck.checked
+                checked: kenBurnsCheck.checked
+                onToggled: kenBurnsCheck.checked = checked
+            }
+
+            QtControls2.CheckBox {
+                text: i18n("Slowly pan across the wallpaper")
+                enabled: !reducedMotionCheck.checked
+                checked: parallaxCheck.checked
+                onToggled: parallaxCheck.checked = checked
+            }
+
+            QtControls2.Label {
+                Layout.fillWidth: true
+                visible: reducedMotionCheck.checked
+                wrapMode: Text.WordWrap
+                opacity: 0.7
+                text: i18n("Reduced motion is on, so neither effect runs.")
+            }
+        }
+
         ColumnLayout {
             Kirigami.FormData.label: i18n("Pause when:")
             spacing: 0

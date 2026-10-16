@@ -1194,6 +1194,9 @@ msgstr ""
 msgid "More-like-current mode needs a wallpaper on screen first."
 msgstr ""
 
+msgid "Motion:"
+msgstr ""
+
 msgid "mountains nature"
 msgstr ""
 
@@ -1651,6 +1654,9 @@ msgid "Red"
 msgstr ""
 
 msgid "Reduced motion:"
+msgstr ""
+
+msgid "Reduced motion is on, so neither effect runs."
 msgstr ""
 
 msgid "Reduce preloads when offline or metered"

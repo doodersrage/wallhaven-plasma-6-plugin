@@ -1193,6 +1193,9 @@ msgstr "Simile all’attuale"
 msgid "More-like-current mode needs a wallpaper on screen first."
 msgstr "La modalità simile richiede prima uno sfondo a schermo."
 
+msgid "Motion:"
+msgstr "Movimento:"
+
 msgid "mountains nature"
 msgstr "montagne natura"
 
@@ -1651,6 +1654,9 @@ msgstr "Rosso"
 
 msgid "Reduced motion:"
 msgstr "Movimento ridotto:"
+
+msgid "Reduced motion is on, so neither effect runs."
+msgstr "Il movimento ridotto è attivo, quindi nessuno dei due effetti viene eseguito."
 
 msgid "Reduce preloads when offline or metered"
 msgstr "Riduci precaricamenti se offline o rete a consumo"

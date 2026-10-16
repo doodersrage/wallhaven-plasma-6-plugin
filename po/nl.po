@@ -1193,6 +1193,9 @@ msgstr "More like current"
 msgid "More-like-current mode needs a wallpaper on screen first."
 msgstr "More-like-current mode needs a wallpaper on screen first."
 
+msgid "Motion:"
+msgstr "Beweging:"
+
 msgid "mountains nature"
 msgstr "mountains nature"
 
@@ -1651,6 +1654,9 @@ msgstr "Red"
 
 msgid "Reduced motion:"
 msgstr "Reduced motion:"
+
+msgid "Reduced motion is on, so neither effect runs."
+msgstr "Verminderde beweging staat aan, dus geen van beide effecten draait."
 
 msgid "Reduce preloads when offline or metered"
 msgstr "Reduce preloads when offline or metered"
