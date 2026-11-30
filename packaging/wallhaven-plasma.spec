@@ -1,9 +1,10 @@
 Name:           wallhaven-plasma
-Version:        3.7.1
+Version:        3.8.0
 Release:        1%{?dist}
 Summary:        Wallhaven wallpaper plugin for KDE Plasma 6
 License:        GPL-2.0-or-later
 URL:            https://github.com/doodersrage/wallhaven-plasma-6-plugin
+Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.xz
 BuildArch:      noarch
 Requires:       plasma-workspace >= 6.2
 Requires:       python3-dbus
@@ -13,7 +14,8 @@ Requires:       python3-gobject
 Wallhaven.cc wallpapers for KDE Plasma 6 with slideshow, KRunner, D-Bus, and MPRIS control.
 
 %prep
-%autosetup
+# The release tarball has no top-level directory.
+%autosetup -c
 
 %install
 mkdir -p %{buildroot}%{_datadir}/plasma/wallpapers/org.robertsm.wallhaven
@@ -21,7 +23,7 @@ cp -r contents metadata.json %{buildroot}%{_datadir}/plasma/wallpapers/org.rober
 mkdir -p %{buildroot}%{_datadir}/plasma/plasmoids/org.robertsm.wallhaven.control
 cp -r plasmoid/contents plasmoid/metadata.json %{buildroot}%{_datadir}/plasma/plasmoids/org.robertsm.wallhaven.control/
 install -Dpm644 krunner/org.robertsm.wallhaven.desktop \
-    %{buildroot}%{_datadir}/krunner/dplugins/org.robertsm.wallhaven.desktop
+    %{buildroot}%{_datadir}/krunner/dbusplugins/org.robertsm.wallhaven.desktop
 install -Dpm644 metainfo/org.robertsm.wallhaven.metainfo.xml \
     %{buildroot}%{_datadir}/metainfo/org.robertsm.wallhaven.metainfo.xml
 install -Dpm644 contents/notifications/org.robertsm.wallhaven.notifyrc \
@@ -51,7 +53,7 @@ sed -i 's|/home/USER/.local/share/wallhaven-plasma/tools|%{_datadir}/wallhaven-p
 %files
 %{_datadir}/plasma/wallpapers/org.robertsm.wallhaven/
 %{_datadir}/plasma/plasmoids/org.robertsm.wallhaven.control/
-%{_datadir}/krunner/dplugins/org.robertsm.wallhaven.desktop
+%{_datadir}/krunner/dbusplugins/org.robertsm.wallhaven.desktop
 %{_datadir}/metainfo/org.robertsm.wallhaven.metainfo.xml
 %{_datadir}/knotifications6/org.robertsm.wallhaven.notifyrc
 %{_datadir}/wallhaven-plasma/tools/
@@ -61,6 +63,11 @@ sed -i 's|/home/USER/.local/share/wallhaven-plasma/tools|%{_datadir}/wallhaven-p
 %{_datadir}/applications/wallhaven-preset.desktop
 
 %changelog
+* Mon Nov 30 2026 Wallhaven Plasma Port <wallhaven@local> - 3.8.0-1
+- Visual search, weighted searches, learning from likes, spanned wallpapers
+- Keep the wallpaper cache across logins; KRunner entry where KRunner looks
+- Make the package buildable: Source0, setup without a top-level directory
+
 * Fri Oct 16 2026 Wallhaven Plasma Port <wallhaven@local> - 3.7.1-1
 - Ken Burns and parallax shown on the Essentials settings page; engine split
   out of main.qml; tests for installs without the D-Bus helper
@@ -77,20 +84,20 @@ sed -i 's|/home/USER/.local/share/wallhaven-plasma/tools|%{_datadir}/wallhaven-p
 - Blank-monitor and multi-monitor reliability hardening
 * Sun Sep 06 2026 Wallhaven Plasma Port <wallhaven@local> - 3.5.1-1
 - Reliability: rate-limit storms, lock-screen sync, wake/load wallpaper restore
-* Sat Sep 06 2026 Wallhaven Plasma Port <wallhaven@local> - 3.5.0-1
+* Sun Sep 06 2026 Wallhaven Plasma Port <wallhaven@local> - 3.5.0-1
 - Multi-monitor trust UI, trip warm cancel/progress, i18n locales, control-bus regression tests
 
-* Thu Sep 04 2026 Wallhaven Plasma Port <wallhaven@local> - 3.4.1-1
+* Fri Sep 04 2026 Wallhaven Plasma Port <wallhaven@local> - 3.4.1-1
 - Fix notification flood and multi-monitor search overwrite
-* Thu Sep 04 2026 Wallhaven Plasma Port <wallhaven@local> - 3.4.0-1
+* Fri Sep 04 2026 Wallhaven Plasma Port <wallhaven@local> - 3.4.0-1
 - Daily-driver: auth UX, cache warm/prune, trip mode, plasmoid controls
-* Wed Sep 03 2026 Wallhaven Plasma Port <wallhaven@local> - 3.3.1-1
+* Thu Sep 03 2026 Wallhaven Plasma Port <wallhaven@local> - 3.3.1-1
 - Fix API key D-Bus PendingReply corruption (401s)
 
-* Wed Sep 03 2026 Wallhaven Plasma Port <wallhaven@local> - 3.3.0-1
+* Thu Sep 03 2026 Wallhaven Plasma Port <wallhaven@local> - 3.3.0-1
 - 3.3.0 release
 
-* Tue Sep 02 2026 Wallhaven Plasma Port <wallhaven@local> - 3.2.0-1
+* Wed Sep 02 2026 Wallhaven Plasma Port <wallhaven@local> - 3.2.0-1
 - 3.2.0 release
 
 * Mon Aug 31 2026 Wallhaven Plasma Port <wallhaven@local> - 3.1.0-1

@@ -1,5 +1,7 @@
 # Flathub submission notes
 
+> **On hold.** This is a plugin that plasmashell loads from the host; a sandboxed Flatpak cannot install it there. Prefer the KDE Store, AUR and COPR. The manifest is kept for reference.
+
 Manifest: `flatpak/org.robertsm.wallhaven.yaml`
 
 ## Build locally

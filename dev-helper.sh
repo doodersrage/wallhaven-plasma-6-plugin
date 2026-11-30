@@ -7,7 +7,7 @@ PLASMOID_ID="org.robertsm.wallhaven.control"
 KRUNNER_ID="org.robertsm.wallhaven"
 INSTALL_DIR="${HOME}/.local/share/plasma/wallpapers/${PLUGIN_ID}"
 PLASMOID_DIR="${HOME}/.local/share/plasma/plasmoids/${PLASMOID_ID}"
-KRUNNER_DIR="${HOME}/.local/share/krunner/dplugins"
+KRUNNER_DIR="${HOME}/.local/share/krunner/dbusplugins"
 APPLICATIONS_DIR="${HOME}/.local/share/applications"
 NOTIFY_DIR="${HOME}/.local/share/knotifications6"
 DATA_DIR="${HOME}/.local/share/wallhaven-plasma"
@@ -45,6 +45,9 @@ install_plugin() {
     mkdir -p "${INSTALL_DIR}"
     cp -r "${SCRIPT_DIR}/contents" "${INSTALL_DIR}/"
     cp "${SCRIPT_DIR}/metadata.json" "${INSTALL_DIR}/"
+    # Same layout as a KDE Store install, which unpacks the whole archive here:
+    # the settings dialog points at tools/install-helper.sh.
+    cp -r "${SCRIPT_DIR}/tools" "${SCRIPT_DIR}/share" "${INSTALL_DIR}/"
     if [[ -f "${SCRIPT_DIR}/preview.jpg" ]]; then
         cp "${SCRIPT_DIR}/preview.jpg" "${INSTALL_DIR}/"
     fi
@@ -72,6 +75,8 @@ install_plugin() {
     chmod +x "${DATA_DIR}/tools/variety-bridge.sh" 2>/dev/null || true
     chmod +x "${DATA_DIR}/tools/import-preset-url.sh" 2>/dev/null || true
 
+    # Before 3.8 the entry went to krunner/dplugins, which KRunner never reads.
+    rm -f "${HOME}/.local/share/krunner/dplugins/${KRUNNER_ID}.desktop"
     mkdir -p "${KRUNNER_DIR}"
     cp "${SCRIPT_DIR}/krunner/${KRUNNER_ID}.desktop" "${KRUNNER_DIR}/"
 
@@ -121,6 +126,7 @@ run_tests() {
     node "${SCRIPT_DIR}/tests/test-wallhaven.js"
     bash "${SCRIPT_DIR}/tests/validate-qml.sh"
     bash "${SCRIPT_DIR}/tests/test-reliability-smoke.sh"
+    bash "${SCRIPT_DIR}/tests/test-install-helper.sh"
     if python3 -c "import dbus, gi" >/dev/null 2>&1; then
         python3 "${SCRIPT_DIR}/tests/test-variety-dbus.py"
         python3 "${SCRIPT_DIR}/tests/test-control-fanout.py"

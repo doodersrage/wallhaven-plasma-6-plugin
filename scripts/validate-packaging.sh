@@ -37,6 +37,20 @@ for pkgbuild in packaging/PKGBUILD packaging/PKGBUILD.release; do
         || fail "${pkgbuild} must depend on plasma-workspace>=6.2"
 done
 
+# The release tarball has no top-level directory, so plain %autosetup fails.
+grep -q '^Source0:.*%{name}-%{version}.tar.xz' packaging/wallhaven-plasma.spec \
+    || fail "spec needs Source0 pointing at the release tarball"
+grep -q '^%autosetup -c' packaging/wallhaven-plasma.spec \
+    || fail "spec must use %autosetup -c"
+# A CR in a .desktop file becomes part of its last value and breaks rpmbuild.
+if grep -lI $'\r' share/* krunner/*.desktop packaging/* tools/*.in tools/*.sh tools/*.py; then
+    fail "the files above have Windows (CRLF) line endings"
+fi
+# KRunner only scans krunner/dbusplugins.
+if grep -nE 'krunner/dplugins/org' packaging/PKGBUILD* packaging/*.spec flatpak/*.yaml; then
+    fail "KRunner entry must be installed to krunner/dbusplugins"
+fi
+
 test -f flatpak/org.robertsm.wallhaven.yaml \
     || fail "missing flatpak/org.robertsm.wallhaven.yaml"
 grep -q "org.robertsm.wallhaven" flatpak/org.robertsm.wallhaven.yaml \

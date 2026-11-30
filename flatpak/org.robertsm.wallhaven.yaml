@@ -26,7 +26,7 @@ modules:
       - mkdir -p ${FLATPAK_DEST}/share/plasma/plasmoids/org.robertsm.wallhaven.control
       - cp -r plasmoid/contents ${FLATPAK_DEST}/share/plasma/plasmoids/org.robertsm.wallhaven.control/
       - cp plasmoid/metadata.json ${FLATPAK_DEST}/share/plasma/plasmoids/org.robertsm.wallhaven.control/
-      - install -Dm644 krunner/org.robertsm.wallhaven.desktop ${FLATPAK_DEST}/share/krunner/dplugins/org.robertsm.wallhaven.desktop
+      - install -Dm644 krunner/org.robertsm.wallhaven.desktop ${FLATPAK_DEST}/share/krunner/dbusplugins/org.robertsm.wallhaven.desktop
       - install -Dm644 metainfo/org.robertsm.wallhaven.metainfo.xml ${FLATPAK_DEST}/share/metainfo/org.robertsm.wallhaven.metainfo.xml
       - install -Dm644 contents/notifications/org.robertsm.wallhaven.notifyrc ${FLATPAK_DEST}/share/knotifications6/org.robertsm.wallhaven.notifyrc
       - install -Dm644 share/wallhaven-preset.desktop.in ${FLATPAK_DEST}/share/applications/wallhaven-preset.desktop

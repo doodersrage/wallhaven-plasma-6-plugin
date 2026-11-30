@@ -24,11 +24,24 @@ xdg-mime default wallhaven-preset.desktop x-scheme-handler/wallhaven
 
 ## Fedora / COPR
 
+The spec downloads the GitHub release tarball (`Source0`), so the release must exist first. Local build:
+
 ```bash
+sudo dnf install rpm-build rpmdevtools
+rpmdev-setuptree
+spectool -g -R packaging/wallhaven-plasma.spec
 rpmbuild -ba packaging/wallhaven-plasma.spec
 ```
 
-Adjust `%_sharedstatedir` paths if your target uses `/usr/share/metainfo` instead.
+To publish on COPR (needs a [Fedora account](https://accounts.fedoraproject.org/) and an API token in `~/.config/copr`):
+
+```bash
+sudo dnf install copr-cli
+copr-cli create wallhaven-plasma --chroot fedora-44-x86_64   # once; add the current releases
+copr-cli build wallhaven-plasma ~/rpmbuild/SRPMS/wallhaven-plasma-*.src.rpm
+```
+
+Users then run `sudo dnf copr enable <user>/wallhaven-plasma && sudo dnf install wallhaven-plasma`. Anyone who used `install-helper.sh` before should run it with `--uninstall` first: user units take precedence over the packaged one.
 
 ## GitHub AUR publish (manual)
 
@@ -56,10 +69,10 @@ sudo pacman -S extra-cmake-modules
 |------|---------|
 | `plasma/wallpapers/org.robertsm.wallhaven` | Wallpaper plugin |
 | `plasma/plasmoids/org.robertsm.wallhaven.control` | Panel control widget |
-| `krunner/dplugins/` | KRunner commands |
+| `krunner/dbusplugins/` | KRunner commands |
 | `metainfo/` | AppStream metadata |
 | `knotifications6/` | Desktop notifications |
-| `locale/*/LC_MESSAGES/*.mo` | Translations (German, French, Spanish, Italian, English) |
+| `locale/*/LC_MESSAGES/*.mo` | Translations (English, German, French, Spanish, Italian, Brazilian Portuguese, Dutch, Polish) |
 | `/usr/bin/wallhaven-shortcuts` | Optional global shortcuts (Meta+Ctrl+Alt+arrows, release PKGBUILD) |
 | `lib/systemd/user/wallhaven-dbus.service` | D-Bus control + MPRIS service |
 | `wallhaven-plasma/tools/` | CLI, Variety bridge, preset import |

@@ -22,6 +22,8 @@ required=(
     metainfo/org.robertsm.wallhaven.metainfo.xml
     tools/wallhaven-dbus.py
     tools/wallhaven-ctl.sh
+    tools/install-helper.sh
+    tools/wallhaven-dbus.service.in
     share/wallhaven-preset.desktop.in
     share/wallhaven-shortcuts.desktop.in
     share/org.robertsm.Wallhaven.service.in

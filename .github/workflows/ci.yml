@@ -43,6 +43,9 @@ jobs:
       - name: D-Bus helper on a private bus (methods, signals, no shell)
         run: python3 tests/test-dbus-service.py
 
+      - name: KDE Store helper installer (throwaway HOME)
+        run: bash tests/test-install-helper.sh
+
       - name: QML checks (structure, dangling references, dead handlers)
         run: chmod +x tests/validate-qml.sh && ./tests/validate-qml.sh
 

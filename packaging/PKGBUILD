@@ -1,6 +1,6 @@
 # Maintainer: Wallhaven Plasma Port
 pkgname=wallhaven-plasma-git
-pkgver=3.7.1.r0
+pkgver=3.8.0.r0
 pkgrel=1
 pkgdesc="Wallhaven.cc wallpaper plugin for KDE Plasma 6"
 arch=('any')
@@ -27,7 +27,7 @@ package() {
     install -dm755 "${pkgdir}/usr/share/plasma/plasmoids/org.robertsm.wallhaven.control"
     cp -r plasmoid/contents plasmoid/metadata.json "${pkgdir}/usr/share/plasma/plasmoids/org.robertsm.wallhaven.control/"
     install -Dm644 krunner/org.robertsm.wallhaven.desktop \
-        "${pkgdir}/usr/share/krunner/dplugins/org.robertsm.wallhaven.desktop"
+        "${pkgdir}/usr/share/krunner/dbusplugins/org.robertsm.wallhaven.desktop"
     install -Dm644 metainfo/org.robertsm.wallhaven.metainfo.xml \
         "${pkgdir}/usr/share/metainfo/org.robertsm.wallhaven.metainfo.xml"
     install -Dm644 contents/notifications/org.robertsm.wallhaven.notifyrc \
