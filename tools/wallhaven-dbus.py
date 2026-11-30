@@ -793,6 +793,14 @@ def variety_watch_group() -> str:
     return str(group) if group else "default"
 
 
+def send_variety_search(group: str, search: str) -> None:
+    """Not "search": that is for searches the user starts.
+
+    It switches the search type, and this runs by itself at every start.
+    """
+    write_command("autosearch", group, search)
+
+
 def apply_variety_search() -> None:
     if not variety_watch_enabled():
         return
@@ -802,7 +810,7 @@ def apply_variety_search() -> None:
     except OSError:
         return
     if search:
-        write_command("search", variety_watch_group(), search)
+        send_variety_search(variety_watch_group(), search)
 
 
 def watch_variety_config(group: str) -> None:
@@ -818,7 +826,7 @@ def watch_variety_config(group: str) -> None:
             return True
         if search and search != last_search["value"]:
             last_search["value"] = search
-            write_command("search", variety_watch_group() or group, search)
+            send_variety_search(variety_watch_group() or group, search)
         return True
 
     def attach_config(path: str) -> None:
@@ -1139,7 +1147,7 @@ class WallhavenControl(dbus.service.Object):
 
     @dbus.service.method(INTERFACE, out_signature="s")
     def GetPluginVersion(self) -> str:
-        return "3.9.1"
+        return "3.9.2"
 
     @dbus.service.method(INTERFACE, out_signature="s")
     def ListMonitorStatuses(self) -> str:

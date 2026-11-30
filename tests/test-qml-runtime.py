@@ -305,6 +305,7 @@ Window {
                 tagFavorites: w.configuration.TagFavoritesJson,
                 areaWidth: w.imageAreaWidth,
                 spanFollowing: w.spanFollowing,
+                capsule: w.capsuleSearch,
                 needsReconnect: w._needsReconnectFetch,
                 connectivityOnline: w._connectivityOnline,
                 apiHealthy: w.apiHealth.healthy,
@@ -1419,8 +1420,24 @@ class ExplicitSearchTests(OnlineFeatureTests):
             "TimeCapsuleLastAppliedDate": ""})
         self.call("checkTimeCapsules")
         self.pump(1)
-        self.assertEqual(self.call("__get", "SearchText")["SearchText"], "capsule", "the capsule did run")
+        self.assertTrue(self.wait_for(lambda: self.current().startswith("capsule"), 10), "the capsule did run")
         self.assertEqual(self.switches(), ["ScheduleEnabled"])
+        self.call("__config", {"TimeCapsulesJson": "[]"})
+
+    def test_5b_variety_watch_keeps_the_search_type_and_undo(self) -> None:
+        for switch in self.SWITCHES:
+            with self.subTest(switch=switch):
+                self.use(switch)
+                undo = self.call("__get", "SettingsUndoJson")
+                self.send("autosearch", "variety")
+                self.assertTrue(self.wait_for(
+                    lambda: self.call("__get", "SearchText")["SearchText"] == "variety", 5))
+                self.assertEqual(self.switches(), [switch])
+                self.assertEqual(self.call("__get", "SettingsUndoJson"), undo)
+                self.call("__config", {"SearchText": "unused"})
+        self.call("__config", {key: False for key in self.SWITCHES})
+        self.send("autosearch", "variety")
+        self.assertTrue(self.wait_for(lambda: self.current().startswith("variety"), 10), self.current())
 
     def test_6_log_is_clean(self) -> None:
         self.assert_no_qml_errors()
@@ -1465,6 +1482,152 @@ class CancelledRequestTests(OnlineFeatureTests):
         self.fake.stop()
         self.send("search", "bravo")
         self.assertTrue(self.wait_for(lambda: self.qml.state()["needsReconnect"] is True, 15), self.qml.state())
+
+
+class TimeCapsuleTests(OnlineFeatureTests):
+    """A capsule decides on its day only and never changes the settings."""
+
+    SAVED = {
+        "SearchText": "usual", "BrowseMode": "search", "WallpaperOfDayEnabled": True,
+        "TimeOfDayEnabled": False, "ScheduleEnabled": True, "WeightedSearchesEnabled": False,
+        "WeekdaySearch": "usual", "WeekendSearch": "usual", "WeightedSearches": "1|usual",
+    }
+    config_overrides = dict(OnlineFeatureTests.config_overrides, **SAVED)
+    TOMORROW_MS = staticmethod(lambda: int((time.time() + 86400) * 1000))
+
+    for _name in [n for n in dir(OnlineFeatureTests) if n.startswith("test_")]:
+        locals()[_name] = None
+
+    def setUp(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        # Without a capsule the saved settings decide.
+        self.call("__config", {"TimeCapsulesJson": "[]"})
+        self.call("__config", {**self.SAVED, "TimeCapsuleEndedKey": "", "SettingsUndoJson": ""})
+        self.assert_shows("usual")
+        self.pump(0.6)
+
+    def assert_shows(self, word: str) -> None:
+        self.assertTrue(self.wait_for(lambda: self.current().startswith(word), 12),
+                        f"shows {self.current()}, wanted {word}; searches {self.fake.queries[-4:]}")
+
+    def start(self, query: str = "capsule", **settings) -> None:
+        if settings:
+            self.call("__config", settings)
+            self.pump(1)
+        self.call("__config", {"TimeCapsulesJson": json.dumps(
+            [{"date": time.strftime("%m-%d"), "query": query, "label": "Party"}])})
+        self.assert_shows(query)
+        self.pump(0.6)
+
+    def saved(self) -> dict:
+        return self.call("__get", *self.SAVED)
+
+    def test_a_day_with_every_search_type(self) -> None:
+        for on in ("TimeOfDayEnabled", "ScheduleEnabled", "WeightedSearchesEnabled", None):
+            with self.subTest(search_type=on):
+                switches = {k: k == on for k in ("TimeOfDayEnabled", "ScheduleEnabled", "WeightedSearchesEnabled")}
+                self.start(DaySearch="usual", NightSearch="usual", **switches)
+                before = self.saved()
+                self.send("next")
+                self.pump(1)
+                self.assert_shows("capsule")
+                self.assertEqual(self.saved(), {**self.SAVED, **switches})
+                # Midnight.
+                self.call("checkTimeCapsules", self.TOMORROW_MS())
+                self.assert_shows("usual")
+                self.assertEqual(self.saved(), before, "nothing had to be put back")
+                self.call("__config", {"TimeCapsulesJson": "[]"})
+                self.pump(0.5)
+
+    def test_from_a_mode_without_requests(self) -> None:
+        self.start(BrowseMode="playlist")
+        self.assertEqual(self.saved()["BrowseMode"], "playlist")
+        asked = len(self.fake.queries)
+        self.call("checkTimeCapsules", self.TOMORROW_MS())
+        self.send("next")
+        self.pump(1.5)
+        self.assertEqual(len(self.fake.queries), asked, "the playlist makes no requests again")
+
+    def test_user_search_ends_it_and_undo_brings_it_back(self) -> None:
+        self.start()
+        self.send("search", "mine")
+        self.assert_shows("mine")
+        self.call("checkTimeCapsules")  # the next minute
+        self.pump(1)
+        self.assert_shows("mine")
+        self.assertIn("|capsule", self.call("__get", "TimeCapsuleEndedKey")["TimeCapsuleEndedKey"],
+                      "kept, so a restart does not bring it back")
+        self.send("undo")
+        self.assert_shows("capsule")
+        self.assertEqual(self.saved(), self.SAVED)
+
+    def test_the_same_search_again_still_ends_it(self) -> None:
+        # Nothing in the settings changes here, so it cannot be noticed there.
+        self.start(ScheduleEnabled=False, WallpaperOfDayEnabled=False)
+        self.send("search", "usual")
+        self.assert_shows("usual")
+
+    def test_settings_dialog(self) -> None:
+        self.start()
+        self.call("__config", {"MinWidth": "100"})
+        self.pump(1.5)
+        self.assertEqual(self.qml.state()["capsule"], "capsule", "a filter keeps it")
+        self.call("__config", {"WeekdaySearch": "edited", "WeekendSearch": "edited"})
+        self.assert_shows("edited")
+        self.call("__config", {"MinWidth": ""})
+
+    def test_presets(self) -> None:
+        self.start()
+        self.call("applyImportedPresetPayload", json.dumps({"name": "f", "MinWidth": "50"}))
+        self.pump(1.5)
+        self.assertEqual(self.qml.state()["capsule"], "capsule", "only filters")
+        self.call("applyImportedPresetPayload", json.dumps({"name": "s", "SearchText": "preset", "MinWidth": ""}))
+        self.assert_shows("preset")
+
+    def test_variety_watch_does_not_end_it(self) -> None:
+        self.start(ScheduleEnabled=False)
+        self.send("autosearch", "variety")
+        self.assertTrue(self.wait_for(lambda: self.saved()["SearchText"] == "variety", 5))
+        self.pump(1.5)
+        self.assert_shows("capsule")
+        self.call("checkTimeCapsules", self.TOMORROW_MS())
+        self.assert_shows("variety")
+
+    def test_removing_or_replacing_it(self) -> None:
+        self.start()
+        self.start("second")
+        self.call("__config", {"TimeCapsulesJson": "[]"})
+        self.assert_shows("usual")
+
+    def test_zz_log_is_clean(self) -> None:
+        self.assert_no_qml_errors()
+        self.assertFalse([line for line in self.qml.lines if "Binding loop" in line])
+
+
+class TimeCapsuleRestartTests(OnlineFeatureTests):
+    """Today's capsule is used from the first fetch after a login."""
+
+    config_overrides = dict(
+        OnlineFeatureTests.config_overrides, WeightedSearchesEnabled=False, SearchText="usual",
+        TimeCapsulesJson=json.dumps([{"date": time.strftime("%m-%d"), "query": "capsule", "label": ""}]),
+        # Shown and announced earlier today.
+        TimeCapsuleLastAppliedDate=time.strftime("%Y-%m-%d"))
+
+    for _name in [n for n in dir(OnlineFeatureTests) if n.startswith("test_")]:
+        locals()[_name] = None
+
+    def test_first_search(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.current().startswith("capsule"), 20), self.qml.tail(30))
+        self.assertEqual(set(self.fake.queries), {"capsule"}, "the usual search is not fetched first")
+
+
+class EndedCapsuleRestartTests(TimeCapsuleRestartTests):
+    config_overrides = dict(
+        TimeCapsuleRestartTests.config_overrides, TimeCapsuleEndedKey=time.strftime("%Y-%m-%d") + "|capsule")
+
+    def test_first_search(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.current().startswith("usual"), 20), self.qml.tail(30))
+        self.assertNotIn("capsule", self.fake.queries)
 
 
 class EmptyWeightedSearchTests(OnlineFeatureTests):

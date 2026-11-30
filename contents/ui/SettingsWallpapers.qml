@@ -110,6 +110,16 @@ QtControls2.ScrollView {
             text: i18n("Cycles the disk cache (and optional pinned-only subset) with no network fetches. Pin wallpapers under Storage → Cache manager.")
         }
 
+        QtControls2.Label {
+            readonly property bool applies: settings.capsuleInUse !== ""
+
+            Kirigami.FormData.label: " "
+            Layout.fillWidth: true
+            Layout.preferredWidth: settings.helpTextWidth
+            wrapMode: Text.WordWrap
+            text: i18n("Time capsule in use today: %1. Changing the search ends it for today.", settings.capsuleInUse)
+        }
+
         QtControls2.CheckBox {
             id: playlistPinnedCheck
             readonly property string searchTerms: "playlist pinned cache offline"
@@ -973,7 +983,7 @@ QtControls2.ScrollView {
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            text: i18n("Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once.")
+            text: i18n("Uses another search for one day, then goes back to your usual one. Your settings stay the same. Starting a search yourself ends it for that day. One per line: date|search query|optional label. MM-DD repeats every year; YYYY-MM-DD is used once.")
         }
 
         QtControls2.CheckBox {

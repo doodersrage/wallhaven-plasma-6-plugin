@@ -163,8 +163,8 @@ WallpaperItem {
             || root._apiOutageOffline
             || apiState.isRateLimitedNow()
             || Wallhaven.tripModeActive(cfg.TripModeUntilMs)
-            || cfg.BrowseMode === "playlist"
-            || cfg.BrowseMode === "local"
+            || root.effectiveBrowseMode === "playlist"
+            || root.effectiveBrowseMode === "local"
             || (cfg.MeteredCacheOnly && root.meteredConnection);
     }
 
@@ -668,7 +668,7 @@ WallpaperItem {
 
     function warmDiskCache(count) {
         count = Math.max(1, Math.min(48, parseInt(count, 10) || cfg.CacheWarmCount || 12));
-        if (cfg.OfflineOnlyMode || cfg.BrowseMode === "playlist" || cfg.BrowseMode === "local") {
+        if (cfg.OfflineOnlyMode || root.effectiveBrowseMode === "playlist" || root.effectiveBrowseMode === "local") {
             engine.showStatus(i18n("Switch to an online browse mode to warm the cache."), "warn");
             return;
         }
@@ -767,6 +767,7 @@ WallpaperItem {
             return;
         }
         snapshotSettingsForUndo();
+        endTimeCapsule();
         root.configuration.BrowseMode = "search";
         root.configuration.SearchText = item.query;
         Wallhaven.applySearchType(root.configuration, "single");
@@ -801,7 +802,7 @@ WallpaperItem {
             return;
         }
         root.configuration.SettingsUndoJson = JSON.stringify(
-            Wallhaven.buildSettingsUndoSnapshot(cfg),
+            Wallhaven.buildSettingsUndoSnapshot(cfg, Wallhaven.PRESET_SNAPSHOT_KEYS.concat(["TimeCapsuleEndedKey"])),
         );
         scheduleConfigWrite();
     }
@@ -819,6 +820,7 @@ WallpaperItem {
             }
             root.configuration.SettingsUndoJson = "";
             scheduleConfigWrite();
+            updateActiveCapsule();
             engine.resetSlideshow();
             engine.showStatus(i18n("Restored previous settings."), "info");
             publishStatus();
@@ -844,7 +846,7 @@ WallpaperItem {
         }
         publishStatus();
         // Opportunistically warm before fully offline if still online.
-        if (!root._apiOutageOffline && cfg.BrowseMode !== "local") {
+        if (!root._apiOutageOffline && root.effectiveBrowseMode !== "local") {
             // Already flipped OfflineOnlyMode; warm must happen before that for online fetch.
         }
     }
@@ -866,7 +868,7 @@ WallpaperItem {
             engine.tryOfflineFallback(i18n("Trip mode: using cached wallpapers."));
             publishStatus();
         };
-        if (warmCount > 0 && !cfg.OfflineOnlyMode && cfg.BrowseMode !== "playlist" && cfg.BrowseMode !== "local") {
+        if (warmCount > 0 && !cfg.OfflineOnlyMode && root.effectiveBrowseMode !== "playlist" && root.effectiveBrowseMode !== "local") {
             engine.showStatus(i18n("Warming cache before trip mode…"), "info");
             engine.warmCache(warmCount, finish);
         } else {
@@ -1089,37 +1091,61 @@ WallpaperItem {
         }
     }
 
-    function checkTimeCapsules() {
+    // A time capsule replaces the search on its day. It lives here, worked out
+    // from the date, and never in the settings, so there is nothing to put back
+    // afterwards. Read effectiveBrowseMode, not cfg.BrowseMode, to fetch or pick.
+    property var activeCapsule: null
+    readonly property string capsuleSearch: activeCapsule ? activeCapsule.query : ""
+    readonly property string effectiveBrowseMode: capsuleSearch ? "search" : String(cfg.BrowseMode || "")
+
+    // True when another search is in use now. Does not fetch.
+    function updateActiveCapsule(now) {
+        var next = Wallhaven.activeTimeCapsule(cfg.TimeCapsulesJson, now || new Date(), cfg.TimeCapsuleEndedKey);
+        var changed = (next ? next.query : "") !== capsuleSearch;
+        activeCapsule = next;
+        return changed;
+    }
+
+    // nowMs is for the tests; everything else uses the clock.
+    function checkTimeCapsules(nowMs) {
         if (!root.configuration) {
             return;
         }
-        var entries = Wallhaven.parseTimeCapsules(cfg.TimeCapsulesJson || "[]");
-        if (!entries.length) {
+        if (updateActiveCapsule(nowMs ? new Date(nowMs) : new Date()) && root._configured) {
+            engine.resetSlideshow();
+            publishStatus();
+        }
+        var day = activeCapsule ? activeCapsule.key.split("|")[0] : "";
+        if (!day || cfg.TimeCapsuleLastAppliedDate === day) {
             return;
         }
-        var now = new Date();
-        var full = Wallhaven.isoDateFromParts(now.getFullYear(), now.getMonth() + 1, now.getDate());
-        if ((cfg.TimeCapsuleLastAppliedDate || "") === full) {
-            return;
-        }
-        var monthDay = Wallhaven.monthDayFromParts(now.getMonth() + 1, now.getDate());
-        var due = Wallhaven.findDueTimeCapsule(entries, full, monthDay);
-        if (!due) {
-            return;
-        }
-        root.configuration.BrowseMode = "search";
-        root.configuration.SearchText = due.query;
-        root.configuration.WallpaperOfDayEnabled = false;
-        root.configuration.TimeCapsuleLastAppliedDate = full;
+        root.configuration.TimeCapsuleLastAppliedDate = day;
         scheduleConfigWrite();
-        engine.resetSlideshow();
         root.sendSystemNotification(
             i18n("Wallhaven time capsule"),
-            due.label
-                ? i18n("🎉 %1 — now searching \"%2\"", due.label, due.query)
-                : i18n("🎉 Scheduled wallpaper switch — now searching \"%1\"", due.query),
+            activeCapsule.label
+                ? i18n("🎉 %1 — now searching \"%2\"", activeCapsule.label, activeCapsule.query)
+                : i18n("🎉 Scheduled wallpaper switch — now searching \"%1\"", activeCapsule.query),
             false,
         );
+    }
+
+    // The user chose another search. After snapshotSettingsForUndo(), before
+    // fetching; kept in the settings so a restart does not bring it back.
+    function endTimeCapsule() {
+        if (!activeCapsule || !root.configuration) {
+            return;
+        }
+        root.configuration.TimeCapsuleEndedKey = activeCapsule.key;
+        activeCapsule = null;
+        scheduleConfigWrite();
+    }
+
+    readonly property string watchedTimeCapsules: String(cfg.TimeCapsulesJson || "")
+    onWatchedTimeCapsulesChanged: {
+        if (root._configured) {
+            checkTimeCapsules();
+        }
     }
 
     function recordWallpaperViewed() {
@@ -1158,6 +1184,7 @@ WallpaperItem {
             return;
         }
         snapshotSettingsForUndo();
+        endTimeCapsule();
         root.configuration.BrowseMode = "search";
         root.configuration.SearchText = Wallhaven.buildSimilarSearchQuery(id);
         Wallhaven.applySearchType(root.configuration, "single");
@@ -1208,7 +1235,7 @@ WallpaperItem {
             nextChangeMs: nextMs,
             attribution: attributionText,
             syncGroup: cfg.SyncAdvanceGroup || "default",
-            browseMode: cfg.BrowseMode || "",
+            browseMode: root.effectiveBrowseMode || "",
             screenName: screenName,
             cacheNamespace: diskCacheNamespace,
             lockScreenSyncAt: lockScreenLastSyncAt,
@@ -1226,7 +1253,7 @@ WallpaperItem {
             purityNsfw: !!cfg.PurityNsfw,
             tripModeUntilMs: parseInt(cfg.TripModeUntilMs, 10) || 0,
             tripModeActive: root.tripModeActive,
-            searchText: cfg.SearchText || "",
+            searchText: root.capsuleSearch || cfg.SearchText || "",
             warmActive: root._warmActive,
             warmDone: root._warmDone,
             warmTarget: root._warmTarget,
@@ -1495,6 +1522,9 @@ WallpaperItem {
             return;
         }
         snapshotSettingsForUndo();
+        if (Wallhaven.normalizeSearchPreset(preset).TimeOfDayEnabled !== undefined) {
+            endTimeCapsule();  // it brings a search, not only filters
+        }
         Wallhaven.applyPresetToConfig(preset, root.configuration);
         scheduleConfigWrite();
         engine.showStatus(i18n("Imported preset %1.", preset.name || ""), "info");
@@ -1796,8 +1826,12 @@ WallpaperItem {
             if (!root.configuration) {
                 return;
             }
+            // A button, so a search the user starts; Variety watch is "autosearch".
+            snapshotSettingsForUndo();
+            endTimeCapsule();
             root.configuration.BrowseMode = "search";
             root.configuration.SearchText = search;
+            Wallhaven.applySearchType(root.configuration, "single");
             root.configuration.WallpaperOfDayEnabled = false;
             scheduleConfigWrite();
             engine.resetSlideshow();
@@ -2723,8 +2757,8 @@ WallpaperItem {
 
     Timer {
         id: timeCapsuleTimer
-        interval: 3600000
-        running: root._configured
+        interval: 60000
+        running: root._configured && Wallhaven.parseTimeCapsules(root.watchedTimeCapsules).length > 0
         repeat: true
         triggeredOnStart: true
         onTriggered: root.checkTimeCapsules()
@@ -2746,7 +2780,7 @@ WallpaperItem {
     Timer {
         id: favoritesRefreshTimer
         interval: Math.max(60000, (cfg.FavoritesRefreshMin || 0) * 60000)
-        running: root._configured && cfg.BrowseMode === "favorites"
+        running: root._configured && root.effectiveBrowseMode === "favorites"
             && (cfg.FavoritesRefreshMin || 0) > 0
         repeat: true
         onTriggered: {
@@ -3189,6 +3223,16 @@ WallpaperItem {
         cfg.WeatherReactiveEnabled ? cfg.WeatherTagCache : "",
         root.meteredConnection,
     ])
+    // The part that says which search to use. When the settings dialog changes
+    // it (everything else acknowledges its own writes), a time capsule ends.
+    readonly property string chosenSearchFingerprint: JSON.stringify([
+        cfg.BrowseMode, cfg.SearchText, cfg.CollectionUser, cfg.CollectionId,
+        cfg.TimeOfDayEnabled, cfg.DaySearch, cfg.NightSearch,
+        cfg.ScheduleEnabled, cfg.WeekdaySearch, cfg.WeekendSearch,
+        cfg.WeightedSearchesEnabled, cfg.WeightedSearchesEnabled ? cfg.WeightedSearches : "",
+        cfg.WallpaperOfDayEnabled,
+    ])
+    property string _appliedChosenSearch: ""
     // The fingerprint the engine's current results were fetched for.
     property string _appliedSearchFingerprint: ""
 
@@ -3202,6 +3246,7 @@ WallpaperItem {
     // not wanted (liking a wallpaper must not replace it).
     function acknowledgeSearchSettings() {
         root._appliedSearchFingerprint = root.searchSettingsFingerprint;
+        root._appliedChosenSearch = root.chosenSearchFingerprint;
         settingsResetTimer.stop();
     }
 
@@ -3212,6 +3257,9 @@ WallpaperItem {
         repeat: false
         onTriggered: {
             if (root._configured && root.searchSettingsFingerprint !== root._appliedSearchFingerprint) {
+                if (root.chosenSearchFingerprint !== root._appliedChosenSearch) {
+                    root.endTimeCapsule();
+                }
                 engine.resetSlideshow();
             }
         }
@@ -3361,8 +3409,10 @@ WallpaperItem {
         apiState.pollSharedRateLimit();
         // Put something on screen immediately (last preview / cache) so a slow
         // or offline network at login/wake never leaves a blank desktop.
+        // First, so the first fetch already uses today's capsule.
+        root.updateActiveCapsule();
         root.bootstrapWallpaperFromCache();
-        root._appliedSearchFingerprint = root.searchSettingsFingerprint;
+        root.acknowledgeSearchSettings();
         root._configured = true;
         scheduleConfigPreviewCapture();
         root.restartIntervalTimer();

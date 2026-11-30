@@ -280,6 +280,7 @@ ColumnLayout {
     // width, so one long text in a hidden tab made the fields of all tabs wider
     // than the window, and the page slid sideways whenever one got focus.
     readonly property real helpTextWidth: Kirigami.Units.gridUnit * 20
+    readonly property string capsuleInUse: String((liveWallpaper && liveWallpaper.capsuleSearch) || "")
     property string varietyPreviewSearch: ""
 
     function copyText(text) {
@@ -519,6 +520,9 @@ ColumnLayout {
         // Every field has to follow: Apply writes the dialog's values back, so a
         // stale one would undo this part of the preset.
         if (normalized.TimeOfDayEnabled !== undefined) {
+            if (liveWallpaper && liveWallpaper.endTimeCapsule)
+                liveWallpaper.endTimeCapsule();
+
             cfg_TimeOfDayEnabled = normalized.TimeOfDayEnabled;
             cfg_ScheduleEnabled = normalized.ScheduleEnabled;
             cfg_WeightedSearchesEnabled = normalized.WeightedSearchesEnabled;
@@ -1281,6 +1285,15 @@ ColumnLayout {
             onActivated: function(index) {
                 wallpapersTab.browseModeCombo.currentIndex = index;
             }
+        }
+
+        QtControls2.Label {
+            Kirigami.FormData.label: " "
+            Layout.fillWidth: true
+            Layout.preferredWidth: root.helpTextWidth
+            visible: root.capsuleInUse !== ""
+            wrapMode: Text.WordWrap
+            text: i18n("Time capsule in use today: %1. Changing the search ends it for today.", root.capsuleInUse)
         }
 
         QtControls2.TextField {

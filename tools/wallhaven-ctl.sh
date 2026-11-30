@@ -20,6 +20,7 @@ Commands:
   copysearch [query]
   outageoffline|resumeonline
   search <query>
+  autosearch <query>    (for scripts: keeps the search type and a time capsule)
   show <wallpaper-id>   (one wallpaper, without changing the search)
   history <wallpaper-id>
   applysearch <name>
@@ -136,7 +137,7 @@ if [[ "${CMD}" == "info" ]]; then
     exit 0
 fi
 
-if [[ "${CMD}" == "show" || "${CMD}" == "history" || "${CMD}" == "applysearch" || "${CMD}" == "savesearch" \
+if [[ "${CMD}" == "autosearch" || "${CMD}" == "show" || "${CMD}" == "history" || "${CMD}" == "applysearch" || "${CMD}" == "savesearch" \
         || "${CMD}" == "purity" || "${CMD}" == "trip" || "${CMD}" == "warm" \
         || "${CMD}" == "copysearch" ]]; then
     shift

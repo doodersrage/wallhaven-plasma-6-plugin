@@ -234,9 +234,6 @@ msgstr ""
 msgid "Auto panel accent:"
 msgstr ""
 
-msgid "Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once."
-msgstr ""
-
 msgid "Avoid recent duplicates (saved across restarts, up to 2000 IDs)"
 msgstr ""
 
@@ -2166,6 +2163,9 @@ msgstr ""
 msgid "thumbnails, .git, Screenshots"
 msgstr ""
 
+msgid "Time capsule in use today: %1. Changing the search ends it for today."
+msgstr ""
+
 msgid "Time capsules:"
 msgstr ""
 
@@ -2299,6 +2299,9 @@ msgid "Username for collection/favorites override"
 msgstr ""
 
 msgid "username/id per line (optional # label)"
+msgstr ""
+
+msgid "Uses another search for one day, then goes back to your usual one. Your settings stay the same. Starting a search yourself ends it for that day. One per line: date|search query|optional label. MM-DD repeats every year; YYYY-MM-DD is used once."
 msgstr ""
 
 msgid "Uses the free Open-Meteo API (no key required); location is geocoded once and cached."

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: org.robertsm.wallhaven 3.9.1\n"
+"Project-Id-Version: org.robertsm.wallhaven 3.9.2\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -232,9 +232,6 @@ msgstr "Automatische Suchwechsel"
 
 msgid "Auto panel accent:"
 msgstr "Autom. Panel-Akzent:"
-
-msgid "Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once."
-msgstr "Suche an einem Datum automatisch wechseln. Eine Zeile: Datum|Suchbegriff|optionales Label. MM-TT jährlich; JJJJ-MM-TT einmalig."
 
 msgid "Avoid recent duplicates (saved across restarts, up to 2000 IDs)"
 msgstr "Aktuelle Duplikate vermeiden (über Neustarts gespeichert, bis 2000 IDs)"
@@ -2165,6 +2162,9 @@ msgstr "Suche dieses Bildschirms:"
 msgid "thumbnails, .git, Screenshots"
 msgstr "thumbnails, .git, Screenshots"
 
+msgid "Time capsule in use today: %1. Changing the search ends it for today."
+msgstr "Heute aktive Zeitkapsel: %1. Wenn du die Suche änderst, endet sie für heute."
+
 msgid "Time capsules:"
 msgstr "Zeitkapseln:"
 
@@ -2299,6 +2299,9 @@ msgstr "Benutzername für Sammlungs-/Favoriten-Override"
 
 msgid "username/id per line (optional # label)"
 msgstr "Benutzername/ID pro Zeile (optional # Bezeichnung)"
+
+msgid "Uses another search for one day, then goes back to your usual one. Your settings stay the same. Starting a search yourself ends it for that day. One per line: date|search query|optional label. MM-DD repeats every year; YYYY-MM-DD is used once."
+msgstr "Verwendet an einem Tag eine andere Suche und kehrt dann zu deiner üblichen zurück. Deine Einstellungen bleiben unverändert. Wenn du selbst eine Suche startest, endet sie für diesen Tag. Eine pro Zeile: Datum|Suchanfrage|optionale Bezeichnung. MM-DD wiederholt sich jedes Jahr; YYYY-MM-DD gilt einmal."
 
 msgid "Uses the free Open-Meteo API (no key required); location is geocoded once and cached."
 msgstr "Nutzt die kostenlose Open-Meteo-API (kein Schlüssel); Standort wird einmal geocodiert und gecacht."

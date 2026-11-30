@@ -185,6 +185,32 @@ function testWeightedSearchesInSnapshots() {
     assert(shared && shared.WeightedSearches === "1|a" && shared.WeightedSearchesEnabled === true, "and in share links");
 }
 
+function testActiveTimeCapsule() {
+    var raw = JSON.stringify([
+        { date: "12-25", query: "snow", label: "Holiday" }, { date: "2026-09-01", query: "school" },
+    ]);
+    var at = function(text) { return Wallhaven.activeTimeCapsule(raw, new Date(text), ""); };
+    assert(at("2026-12-24T23:59:59") === null, "not the evening before");
+    var xmas = at("2026-12-25T00:00:00");
+    assert(xmas.query === "snow" && xmas.label === "Holiday", "from midnight, local time");
+    assert(at("2026-12-25T23:59:59").key === xmas.key, "all day");
+    assert(at("2026-12-26T00:00:00") === null, "over at midnight");
+    assert(at("2026-09-01T12:00:00").query === "school", "one-off date");
+    assert(at("2027-09-01T12:00:00") === null, "only once");
+    var ended = function(text) { return Wallhaven.activeTimeCapsule(raw, new Date(text), xmas.key); };
+    assert(ended("2026-12-25T12:00:00") === null, "ended for that day");
+    assert(ended("2027-12-25T12:00:00").query === "snow", "back next year");
+    var other = JSON.stringify([{ date: "12-25", query: "lights" }]);
+    assert(Wallhaven.activeTimeCapsule(other, new Date("2026-12-25T12:00:00"), xmas.key).query === "lights",
+        "another capsule for the same day still starts");
+    assert(Wallhaven.activeTimeCapsule("junk", new Date(), "") === null, "bad data");
+    ["TimeOfDayEnabled", "ScheduleEnabled", "ActiveWeightedSearch"].forEach(function(key) {
+        var cfg = { SearchText: "x", CapsuleSearch: "snow" };
+        cfg[key] = key === "ActiveWeightedSearch" ? "mix" : true;
+        assert(Wallhaven.getEffectiveSearchText(cfg) === "snow", "wins over " + key);
+    });
+}
+
 function testSimilarSearch() {
     assert(Wallhaven.buildSimilarSearchQuery("abc12") === "like:abc12", "similar query");
 }
@@ -1170,6 +1196,7 @@ function testPathHelpers() {
     testSearchType,
     testPresetSearchType,
     testWeightedSearchesInSnapshots,
+    testActiveTimeCapsule,
 ].forEach(function(run) {
     run();
 });

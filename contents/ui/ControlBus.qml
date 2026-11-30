@@ -124,11 +124,23 @@ Item {
         case "search":
             if (cmd.query && host.configuration) {
                 host.snapshotSettingsForUndo();
+                host.endTimeCapsule();
                 host.configuration.BrowseMode = "search";
                 host.configuration.SearchText = cmd.query;
                 Wallhaven.applySearchType(host.configuration, "single");
                 host.configuration.WallpaperOfDayEnabled = false;
                 host.recordSearchHistory(cmd.query);
+                host.scheduleConfigWrite();
+                engine.resetSlideshow();
+            }
+            break;
+        case "autosearch":
+            // Variety watch, at every helper start: nobody asked for it, so it
+            // leaves the search type, Undo and a time capsule alone.
+            if (cmd.query && host.configuration && cmd.query !== host.configuration.SearchText) {
+                host.configuration.BrowseMode = "search";
+                host.configuration.SearchText = cmd.query;
+                host.configuration.WallpaperOfDayEnabled = false;
                 host.scheduleConfigWrite();
                 engine.resetSlideshow();
             }

@@ -462,7 +462,7 @@ function otherMonitorSyncGroups(monitors, myGroup) {
 
 function isSettingsControlCommand(cmdName) {
     var name = String(cmdName || "");
-    return name === "search" || name === "applysearch" || name === "savesearch"
+    return name === "search" || name === "autosearch" || name === "applysearch" || name === "savesearch"
         || name === "purity" || name === "trip" || name === "endtrip"
         || name === "clearkey" || name === "testkey" || name === "warm"
         || name === "cancelwarm" || name === "copysearch"
@@ -1271,7 +1271,7 @@ function searchDedupeFingerprint(cfg) {
 }
 
 function pluginVersion() {
-    return "3.9.1";
+    return "3.9.2";
 }
 
 function buildPresetFromConfig(name, cfg) {
@@ -1805,7 +1805,7 @@ function searchTypeFlags(type) {
 // For searches the user starts: without this, a schedule or a weighted mix
 // keeps deciding and the new search is stored but never used. Only the switches
 // change; the other searches stay for when the user picks that type again.
-// Not for changes that happen by themselves (time capsules, Variety watch).
+// Not for changes that happen by themselves (Variety watch).
 function applySearchType(configuration, type) {
     var flags = searchTypeFlags(type);
     configuration.TimeOfDayEnabled = flags.timeOfDay;
@@ -2329,7 +2329,9 @@ function parseCollectionsResponse(json) {
 
 function getEffectiveSearchText(cfg) {
     var base = "";
-    if (cfg.BrowseMode === "similar") {
+    if (cfg.CapsuleSearch) {
+        base = cfg.CapsuleSearch;
+    } else if (cfg.BrowseMode === "similar") {
         base = buildSimilarSearchQuery(cfg.SimilarSourceId || "");
     } else if (cfg.TimeOfDayEnabled) {
         var hour = new Date().getHours();
@@ -4042,6 +4044,20 @@ function parseTimeCapsules(raw) {
 
 function serializeTimeCapsules(entries) {
     return JSON.stringify(entries || []);
+}
+
+// The capsule in use at `now` (a Date): {query, label, key}, or null. `endedKey`
+// is the key of one the user ended. It holds the full date, so a yearly capsule
+// is back next year, and the search, so another one for today still starts.
+function activeTimeCapsule(raw, now, endedKey) {
+    var today = isoDateFromParts(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    var due = findDueTimeCapsule(
+        parseTimeCapsules(raw), today, monthDayFromParts(now.getMonth() + 1, now.getDate()));
+    if (!due) {
+        return null;
+    }
+    var key = today + "|" + due.query;
+    return key === endedKey ? null : { query: String(due.query), label: String(due.label || ""), key: key };
 }
 
 function findDueTimeCapsule(entries, todayFull, todayMonthDay) {

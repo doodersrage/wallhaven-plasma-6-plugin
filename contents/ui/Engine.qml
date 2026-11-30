@@ -257,12 +257,16 @@ Item {
         favoritesId = state.favoritesId;
     }
 
+    function weightedSearches() {
+        return host.capsuleSearch ? [] : Wallhaven.weightedSearchesFor(cfg);
+    }
+
     // Pick the search for the next wallpaper. Each search keeps its own page and
     // position; picking per fetched page instead would show ~24 wallpapers of
     // one search in a row.
     function rotateWeightedSearch() {
         emptyWeightedSearches = [];
-        var entries = Wallhaven.weightedSearchesFor(cfg);
+        var entries = weightedSearches();
         switchWeightedSearch(entries.length ? Wallhaven.pickWeightedSearch(entries, Math.random()) : "");
     }
 
@@ -274,7 +278,7 @@ Item {
             return false;
         }
         var tried = emptyWeightedSearches.concat([activeWeightedSearch]);
-        var left = Wallhaven.weightedSearchesFor(cfg).filter(function(entry) {
+        var left = weightedSearches().filter(function(entry) {
             return tried.indexOf(entry.query) === -1;
         });
         if (!left.length) {
@@ -392,7 +396,9 @@ Item {
         // restarts, plasmashell redeploys). Only clear when the search /
         // filter identity actually changes — otherwise Sortings=views +
         // PreferSharpMatches on a portrait screen re-shows the same top hits.
-        var fp = Wallhaven.searchDedupeFingerprint(configObject());
+        var saved = configObject();
+        saved.BrowseMode = cfg.BrowseMode;  // a capsule is no reason to forget them
+        var fp = Wallhaven.searchDedupeFingerprint(saved);
         if (fp !== host._dedupeFingerprint) {
             host._dedupeFingerprint = fp;
             clearSeenIds();
@@ -524,7 +530,7 @@ Item {
             SearchText: cfg.SearchText,
             // Not cfg.ApiKey: with KWallet the key is only held in memory.
             ApiKey: host.effectiveApiKey,
-            BrowseMode: cfg.BrowseMode,
+            BrowseMode: host.effectiveBrowseMode,
             CollectionUser: cfg.CollectionUser,
             CollectionId: cfg.CollectionId,
             Sortings: cfg.Sortings,
@@ -557,7 +563,9 @@ Item {
             CollectionRotationEnabled: cfg.CollectionRotationEnabled,
             CollectionRotationJson: cfg.CollectionRotationJson,
             CollectionRotationIndex: cfg.CollectionRotationIndex,
-            WallpaperOfDayEnabled: cfg.WallpaperOfDayEnabled,
+            // A time capsule decides for its day, without touching the settings.
+            CapsuleSearch: host.capsuleSearch,
+            WallpaperOfDayEnabled: cfg.WallpaperOfDayEnabled && !host.capsuleSearch,
             TagFavoritesJson: cfg.TagFavoritesJson,
             WeightedSearchesEnabled: cfg.WeightedSearchesEnabled,
             WeightedSearches: cfg.WeightedSearches,
@@ -567,7 +575,7 @@ Item {
             PreferSharpMatches: cfg.PreferSharpMatches,
             WeatherReactiveEnabled: cfg.WeatherReactiveEnabled,
             WeatherTagCache: cfg.WeatherTagCache,
-            SimilarSourceId: (cfg.BrowseMode === "similar" && host.currentWallpaperId !== "wallpaper")
+            SimilarSourceId: (host.effectiveBrowseMode === "similar" && host.currentWallpaperId !== "wallpaper")
                 ? String(host.currentWallpaperId) : "",
             SmartOfflineEnabled: cfg.SmartOfflineEnabled,
             SmartOfflineDayAware: cfg.SmartOfflineDayAware,
@@ -1112,7 +1120,7 @@ Item {
     }
 
     function maybeAdvanceCollectionRotation() {
-        if (cfg.BrowseMode !== "collection" || !cfg.CollectionRotationEnabled || !host.configuration) {
+        if (host.effectiveBrowseMode !== "collection" || !cfg.CollectionRotationEnabled || !host.configuration) {
             return;
         }
         var entries = Wallhaven.parseCollectionRotation(cfg.CollectionRotationJson || "[]");
@@ -1191,7 +1199,7 @@ Item {
             host._lastCacheAdvanceMs = now;
             if (statusOverride) {
                 showStatus(statusOverride, "error", false, { notify: false });
-            } else if (cfg.BrowseMode === "playlist") {
+            } else if (host.effectiveBrowseMode === "playlist") {
                 showStatus(i18n("Playlist — cached wallpaper."), "info");
             } else if (cfg.OfflineOnlyMode) {
                 showStatus(i18n("Offline mode — showing cached wallpaper."), "info");
@@ -1224,20 +1232,20 @@ Item {
         if (busy) {
             return;
         }
-        if (cfg.BrowseMode === "local") {
+        if (host.effectiveBrowseMode === "local") {
             showLocalFolderWallpaper(fromHistory, immediate);
             return;
         }
         busy = true;
         host.loading = true;
         if (!showNextCachedWallpaper(immediate !== false, fromHistory)) {
-            var emptyMsg = cfg.BrowseMode === "playlist"
+            var emptyMsg = host.effectiveBrowseMode === "playlist"
                 ? (cfg.OfflinePlaylistPinnedOnly
                     ? i18n("Playlist is empty — pin wallpapers in the disk cache first.")
                     : i18n("Playlist is empty — enable disk cache and download some wallpapers first."))
                 : i18n("No cached wallpapers available.");
             showStatus(emptyMsg, "warn");
-            if ((cfg.OfflineOnlyMode || cfg.BrowseMode === "playlist") && cfg.NotifyOnError) {
+            if ((cfg.OfflineOnlyMode || host.effectiveBrowseMode === "playlist") && cfg.NotifyOnError) {
                 host.sendSystemNotification(
                     i18n("Wallhaven"),
                     emptyMsg,

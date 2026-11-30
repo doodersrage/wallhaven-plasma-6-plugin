@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: org.robertsm.wallhaven 3.9.1\n"
+"Project-Id-Version: org.robertsm.wallhaven 3.9.2\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -232,9 +232,6 @@ msgstr "Cambi automatici della ricerca"
 
 msgid "Auto panel accent:"
 msgstr "Accento pannello automatico:"
-
-msgid "Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once."
-msgstr "Cambia automaticamente la ricerca in una data. Una riga: data|query|etichetta opzionale. MM-GG ogni anno; AAAA-MM-GG una volta."
 
 msgid "Avoid recent duplicates (saved across restarts, up to 2000 IDs)"
 msgstr "Evita duplicati recenti (salvati tra i riavvii, fino a 2000 ID)"
@@ -2165,6 +2162,9 @@ msgstr "Ricerca di questo schermo:"
 msgid "thumbnails, .git, Screenshots"
 msgstr "thumbnails, .git, Screenshots"
 
+msgid "Time capsule in use today: %1. Changing the search ends it for today."
+msgstr "Capsula del tempo in uso oggi: %1. Cambiare la ricerca la termina per oggi."
+
 msgid "Time capsules:"
 msgstr "Capsule del tempo:"
 
@@ -2299,6 +2299,9 @@ msgstr "Nome utente per override raccolta/preferiti"
 
 msgid "username/id per line (optional # label)"
 msgstr "nomeutente/id per riga (etichetta # facoltativa)"
+
+msgid "Uses another search for one day, then goes back to your usual one. Your settings stay the same. Starting a search yourself ends it for that day. One per line: date|search query|optional label. MM-DD repeats every year; YYYY-MM-DD is used once."
+msgstr "Usa un'altra ricerca per un giorno, poi torna a quella abituale. Le impostazioni non cambiano. Se avvii una ricerca, termina per quel giorno. Una per riga: data|ricerca|etichetta facoltativa. MM-DD si ripete ogni anno; YYYY-MM-DD vale una volta."
 
 msgid "Uses the free Open-Meteo API (no key required); location is geocoded once and cached."
 msgstr "Usa l’API gratuita Open-Meteo (senza chiave); la posizione è geocodificata una volta e messa in cache."

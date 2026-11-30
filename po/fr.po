@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: org.robertsm.wallhaven 3.9.1\n"
+"Project-Id-Version: org.robertsm.wallhaven 3.9.2\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -232,9 +232,6 @@ msgstr "Changements de recherche automatiques"
 
 msgid "Auto panel accent:"
 msgstr "Accent auto du panneau :"
-
-msgid "Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once."
-msgstr "Changer automatiquement la recherche à une date. Une ligne : date|requête|libellé optionnel. MM-JJ chaque année ; AAAA-MM-JJ une fois."
 
 msgid "Avoid recent duplicates (saved across restarts, up to 2000 IDs)"
 msgstr "Éviter les doublons récents (conservés après redémarrage, jusqu’à 2000 IDs)"
@@ -2165,6 +2162,9 @@ msgstr "Recherche de cet écran :"
 msgid "thumbnails, .git, Screenshots"
 msgstr "thumbnails, .git, Screenshots"
 
+msgid "Time capsule in use today: %1. Changing the search ends it for today."
+msgstr "Capsule temporelle utilisée aujourd'hui : %1. Modifier la recherche y met fin pour aujourd'hui."
+
 msgid "Time capsules:"
 msgstr "Capsules temporelles :"
 
@@ -2299,6 +2299,9 @@ msgstr "Nom d'utilisateur pour remplacer collection/favoris"
 
 msgid "username/id per line (optional # label)"
 msgstr "nom_utilisateur/id par ligne (libellé # facultatif)"
+
+msgid "Uses another search for one day, then goes back to your usual one. Your settings stay the same. Starting a search yourself ends it for that day. One per line: date|search query|optional label. MM-DD repeats every year; YYYY-MM-DD is used once."
+msgstr "Utilise une autre recherche pendant une journée, puis revient à votre recherche habituelle. Vos paramètres ne changent pas. Lancer vous-même une recherche y met fin pour la journée. Une par ligne : date|recherche|libellé facultatif. MM-DD se répète chaque année ; YYYY-MM-DD ne sert qu'une fois."
 
 msgid "Uses the free Open-Meteo API (no key required); location is geocoded once and cached."
 msgstr "Utilise l’API Open-Meteo gratuite (sans clé) ; le lieu est géocodé une fois et mis en cache."

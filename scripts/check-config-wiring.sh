@@ -16,7 +16,7 @@ INTERNAL_KEYS=(
     PreviewImage PreviewWallpaperId PreviewThumbUrl PreviewAttribution PreviewWallpaperDetails
     ApiKeyValid CollectionRotationIndex
     WeatherResolvedLat WeatherResolvedLon WeatherTagCache
-    TimeCapsuleLastAppliedDate
+    TimeCapsuleLastAppliedDate TimeCapsuleEndedKey
     TotalWallpapersViewed CurrentStreakDays LastViewDateStr
     BlockedIdsJson PinnedCacheIdsJson
     ConfigSchemaVersion
@@ -46,7 +46,7 @@ extract_cfg_keys() {
 
 extract_config_object_keys() {
     awk '/function configObject\(\)/,/^    \}$/ {
-        if (match($0, /([A-Za-z0-9_]+): cfg\./, m)) print m[1]
+        if (match($0, /([A-Za-z0-9_]+): (cfg\.|host\.effective)/, m)) print m[1]
     }' "${ENGINE_QML}" | sort -u
 }
 

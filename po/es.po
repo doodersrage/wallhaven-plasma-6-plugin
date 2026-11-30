@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: org.robertsm.wallhaven 3.9.1\n"
+"Project-Id-Version: org.robertsm.wallhaven 3.9.2\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -232,9 +232,6 @@ msgstr "Cambios de búsqueda automáticos"
 
 msgid "Auto panel accent:"
 msgstr "Acento automático del panel:"
-
-msgid "Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once."
-msgstr "Cambiar la búsqueda en una fecha. Una línea: fecha|consulta|etiqueta opcional. MM-DD cada año; AAAA-MM-DD una vez."
 
 msgid "Avoid recent duplicates (saved across restarts, up to 2000 IDs)"
 msgstr "Evitar duplicados recientes (se guardan tras reiniciar, hasta 2000 IDs)"
@@ -2165,6 +2162,9 @@ msgstr "Búsqueda de esta pantalla:"
 msgid "thumbnails, .git, Screenshots"
 msgstr "thumbnails, .git, Screenshots"
 
+msgid "Time capsule in use today: %1. Changing the search ends it for today."
+msgstr "Cápsula del tiempo en uso hoy: %1. Cambiar la búsqueda la termina por hoy."
+
 msgid "Time capsules:"
 msgstr "Cápsulas del tiempo:"
 
@@ -2299,6 +2299,9 @@ msgstr "Nombre de usuario para sustituir colección/favoritos"
 
 msgid "username/id per line (optional # label)"
 msgstr "usuario/id por línea (etiqueta # opcional)"
+
+msgid "Uses another search for one day, then goes back to your usual one. Your settings stay the same. Starting a search yourself ends it for that day. One per line: date|search query|optional label. MM-DD repeats every year; YYYY-MM-DD is used once."
+msgstr "Usa otra búsqueda durante un día y luego vuelve a la habitual. Tus ajustes no cambian. Si inicias una búsqueda, termina por ese día. Una por línea: fecha|búsqueda|etiqueta opcional. MM-DD se repite cada año; YYYY-MM-DD se usa una vez."
 
 msgid "Uses the free Open-Meteo API (no key required); location is geocoded once and cached."
 msgstr "Usa la API gratuita Open-Meteo (sin clave); la ubicación se geocodifica una vez y se guarda."

@@ -43,6 +43,24 @@ class ControlFanoutTests(unittest.TestCase):
             self.assertEqual(data.get("query"), "nebula")
             self.assertNotIn("commands", data)
 
+    def test_variety_watch_is_not_a_search_by_the_user(self) -> None:
+        # It runs at every helper start; as a plain "search" it switched the
+        # search type and so turned off people's schedules (3.9.1).
+        written: list[dict] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            conf = Path(tmp) / "variety.conf"
+            conf.write_text("image_fetch_search = mountains\n", encoding="utf-8")
+            with mock.patch.object(self.mod, "VARIETY_CONFIG", str(conf)), \
+                    mock.patch.object(self.mod, "DBUS_CONFIG_FILE", str(Path(tmp) / "none.json")), \
+                    mock.patch.object(self.mod, "parse_variety_search", return_value="mountains"), \
+                    mock.patch.object(self.mod, "variety_watch_enabled", return_value=True), \
+                    mock.patch.object(self.mod, "variety_watch_group", return_value="DP-1"), \
+                    mock.patch.object(self.mod.Gio.File, "new_for_path"), \
+                    mock.patch.object(self.mod, "write_control_file",
+                                      side_effect=lambda text: written.append(json.loads(text))):
+                self.mod.watch_variety_config("DP-1")
+        self.assertEqual([(w["cmd"], w["query"], w["group"]) for w in written], [("autosearch", "mountains", "DP-1")])
+
     def test_commands_in_the_same_millisecond_get_increasing_timestamps(self) -> None:
         # Screens drop a command whose ts is not newer than the last one seen.
         # "next" to a spanned follower and its "spannext" answer shared one.

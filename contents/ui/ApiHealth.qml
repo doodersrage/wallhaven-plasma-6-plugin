@@ -105,7 +105,7 @@ Item {
         // Never auto-resetSlideshow here. Favicon/connectivity used to clear the
         // latch and immediately re-fetch, which caused wallpaper jumping + fresh
         // 429 storms. Resume on the normal interval / explicit user action only.
-        if (resumeFetch && !cfg.OfflineOnlyMode && cfg.BrowseMode !== "playlist" && cfg.BrowseMode !== "local") {
+        if (resumeFetch && !cfg.OfflineOnlyMode && host.effectiveBrowseMode !== "playlist" && host.effectiveBrowseMode !== "local") {
             engine.showStatus(i18n("Wallhaven is back — resuming on the next change."), "info");
         }
     }
@@ -130,7 +130,7 @@ Item {
             return;
         }
         if (!host.configuration || cfg.OfflineOnlyMode
-                || cfg.BrowseMode === "playlist" || cfg.BrowseMode === "local") {
+                || host.effectiveBrowseMode === "playlist" || host.effectiveBrowseMode === "local") {
             return;
         }
         var fails = apiState._outageProbeFailCount || 0;
