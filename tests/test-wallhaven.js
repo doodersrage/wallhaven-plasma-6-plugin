@@ -67,8 +67,7 @@ function testWeightedSearches() {
     var two = list.slice(0, 2);
     assert(Wallhaven.pickWeightedSearch(two, 0.69) === "landscape", "first 70%");
     assert(Wallhaven.pickWeightedSearch(two, 0.71) === "space art", "last 30%");
-    assert(Wallhaven.pickWeightedSearch(two, 0.1, "landscape") === "space art", "avoids a dead search");
-    assert(Wallhaven.pickWeightedSearch([two[0]], 0.1, "landscape") === "landscape", "unless it is the only one");
+    assert(Wallhaven.pickWeightedSearch([], 0.1) === "", "nothing to pick");
     var cfg = { WeightedSearchesEnabled: true, BrowseMode: "search", WeightedSearches: "1|a" };
     assert(Wallhaven.weightedSearchesFor(cfg).length === 1, "active in search mode");
     cfg.ScheduleEnabled = true;

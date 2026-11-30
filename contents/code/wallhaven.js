@@ -1816,12 +1816,9 @@ function weightedSearchesFor(cfg) {
     return parseWeightedSearches(cfg.WeightedSearches);
 }
 
-// roll is 0..1. `avoid` skips a search that just returned nothing.
-function pickWeightedSearch(entries, roll, avoid) {
-    var pool = (entries || []).filter(function(e) { return e.query !== avoid; });
-    if (!pool.length) {
-        pool = entries || [];
-    }
+// roll is 0..1.
+function pickWeightedSearch(entries, roll) {
+    var pool = entries || [];
     var total = 0;
     var i;
     for (i = 0; i < pool.length; i++) {

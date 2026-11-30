@@ -1145,7 +1145,8 @@ class FakeWallhaven(threading.Thread):
                     query = parse_qs(urlparse(self.path).query).get("q", [""])[0]
                     owner.queries.append(query)
                     body = json.dumps({
-                        "data": [owner.record(f"{query}{n:02d}") for n in range(6)] if query != "empty" else [],
+                        "data": [owner.record(f"{query}{n:02d}") for n in range(6)]
+                        if not query.startswith("empty") else [],
                         "meta": {"current_page": 1, "last_page": 1, "per_page": 24, "total": 6},
                     }).encode()
                     ctype = "application/json"
@@ -1336,6 +1337,38 @@ class OnlineFeatureTests(RuntimeBase):
     def test_4_an_explicit_search_wins(self) -> None:
         self.send("search", "charlie")
         self.assertTrue(self.wait_for(lambda: self.current().startswith("charlie"), 10), self.qml.tail(30))
+        self.assert_no_qml_errors()
+
+
+class EmptyWeightedSearchTests(OnlineFeatureTests):
+    """A weighted search without results must not stop the others."""
+
+    # The empty one is picked first, and almost every time after that.
+    config_overrides = dict(OnlineFeatureTests.config_overrides, WeightedSearches="9999|empty\n1|alpha")
+
+    for _name in [n for n in dir(OnlineFeatureTests) if n.startswith("test_")]:
+        locals()[_name] = None
+
+    def test_1_first_wallpaper_and_next_use_another_search(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        self.assertTrue(
+            self.wait_for(lambda: self.current().startswith("alpha"), 15),
+            f"nothing shown; searches made: {self.fake.queries}",
+        )
+        for _ in range(3):
+            before = self.current()
+            self.send("next")
+            self.assertTrue(
+                self.wait_for(lambda: self.current() not in ("", before), 5), f"next did nothing on {before}")
+            self.pump(0.5)
+        self.assertTrue(self.current().startswith("alpha"))
+
+    def test_2_all_searches_empty_gives_up(self) -> None:
+        self.call("__config", {"WeightedSearches": "1|empty1\n1|empty2\n1|empty3"})
+        self.pump(6)
+        tried = [q for q in self.fake.queries if q in ("empty1", "empty2", "empty3")]
+        self.assertEqual(sorted(tried), ["empty1", "empty2", "empty3"], "each one is asked exactly once")
+        self.assertIs(self.qml.state().get("visible"), True, "the old wallpaper stays")
         self.assert_no_qml_errors()
 
 

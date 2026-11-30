@@ -38,6 +38,8 @@ Item {
     // Weighted searches: the one in use, and where each of the others left off.
     property string activeWeightedSearch: ""
     property var weightedStates: ({})
+    // Searches that returned nothing since the last wallpaper was shown.
+    property var emptyWeightedSearches: ([])
     property var activeXhrs: []
 
     function invalidateRequests() {
@@ -258,9 +260,37 @@ Item {
     // Pick the search for the next wallpaper. Each search keeps its own page and
     // position; picking per fetched page instead would show ~24 wallpapers of
     // one search in a row.
-    function rotateWeightedSearch(avoid) {
+    function rotateWeightedSearch() {
+        emptyWeightedSearches = [];
         var entries = Wallhaven.weightedSearchesFor(cfg);
-        var next = entries.length ? Wallhaven.pickWeightedSearch(entries, Math.random(), avoid || "") : "";
+        switchWeightedSearch(entries.length ? Wallhaven.pickWeightedSearch(entries, Math.random()) : "");
+    }
+
+    // The current weighted search found nothing: move to one not tried yet.
+    // False when there is none left, so each search is asked at most once, or
+    // when the results are missing because no request may be made.
+    function useAnotherWeightedSearch() {
+        if (!activeWeightedSearch || host.effectiveOfflineOnly()) {
+            return false;
+        }
+        var tried = emptyWeightedSearches.concat([activeWeightedSearch]);
+        var left = Wallhaven.weightedSearchesFor(cfg).filter(function(entry) {
+            return tried.indexOf(entry.query) === -1;
+        });
+        if (!left.length) {
+            // Start over the next time a wallpaper is asked for.
+            emptyWeightedSearches = [];
+            return false;
+        }
+        emptyWeightedSearches = tried;
+        switchWeightedSearch(Wallhaven.pickWeightedSearch(left, Math.random()));
+        // fetchApiData() ended the busy state along with the empty search.
+        busy = true;
+        host.loading = true;
+        return true;
+    }
+
+    function switchWeightedSearch(next) {
         if (next === activeWeightedSearch) {
             return;
         }
@@ -350,6 +380,7 @@ Item {
         host._cacheErrorSkipCount = 0;
         activeWeightedSearch = "";
         weightedStates = ({});
+        emptyWeightedSearches = [];
         randomSeed = Wallhaven.createRandomSeed();
         page = 1;
         index = 0;
@@ -446,7 +477,10 @@ Item {
                 return;
             }
             if (!data || !data.data || !data.data.length) {
-                rotateWeightedSearch(activeWeightedSearch);
+                if (useAnotherWeightedSearch()) {
+                    fetchApiData(processData, activeRequest);
+                    return;
+                }
                 var emptyMsg = i18n("No wallpapers match your current filters.");
                 if (!host.wallpaperIsVisible()) {
                     if (tryOfflineFallback(emptyMsg) || host.bootstrapWallpaperFromCache()) {
@@ -1446,8 +1480,16 @@ Item {
                 return;
             }
             if (!data || !data.data || !data.data.length) {
-                // Let the next try use another search, not this empty one.
-                rotateWeightedSearch(activeWeightedSearch);
+                if (useAnotherWeightedSearch()) {
+                    if (apiData && apiData.data && apiData.data.length && cachedApiPage === page) {
+                        processData(apiData, 0);
+                    } else {
+                        fetchApiData(function(otherData) {
+                            processData(otherData, 0);
+                        }, activeRequest);
+                    }
+                    return;
+                }
                 if (depth > 0 && activeRequest === requestId) {
                     showStatus(i18n("No more wallpapers match your current filters."), "warn");
                 }
