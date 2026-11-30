@@ -44,13 +44,13 @@ Item {
 
     function invalidateRequests() {
         requestId++;
-        for (var i = 0; i < activeXhrs.length; i++) {
-            try {
-                activeXhrs[i].abort();
-            } catch (e) {
-            }
-        }
+        // Each abort settles its request, which removes it from activeXhrs:
+        // walk a copy, or every other request is skipped and keeps running.
+        var cancelled = activeXhrs.slice();
         activeXhrs = [];
+        for (var i = 0; i < cancelled.length; i++) {
+            cancelled[i].cancel();
+        }
     }
 
     function endBusy() {
@@ -672,10 +672,20 @@ Item {
         var quiet = !!options.quiet;
         var xhr = new XMLHttpRequest();
         var settled = false;
-        activeXhrs.push(xhr);
+        var cancelling = false;
+        var request = {
+            cancel: function() {
+                cancelling = true;
+                try {
+                    xhr.abort();
+                } catch (e) {
+                }
+            },
+        };
+        activeXhrs.push(request);
 
         function finishXhr() {
-            var idx = activeXhrs.indexOf(xhr);
+            var idx = activeXhrs.indexOf(request);
             if (idx !== -1) {
                 activeXhrs.splice(idx, 1);
             }
@@ -687,6 +697,13 @@ Item {
             }
             settled = true;
             finishXhr();
+            if (cancelling) {
+                // abort() also ends with status 0. Taken for a lost connection,
+                // the next connectivity check "reconnected" and changed the
+                // wallpaper again. Callers still get to clean up.
+                onError(0, "cancelled", 0);
+                return;
+            }
             // Attribution/detail probes must not drive search outage / latch state.
             if (!quiet) {
                 apiState.noteApiResult(status, text);

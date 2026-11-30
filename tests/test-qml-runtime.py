@@ -305,6 +305,9 @@ Window {
                 tagFavorites: w.configuration.TagFavoritesJson,
                 areaWidth: w.imageAreaWidth,
                 spanFollowing: w.spanFollowing,
+                needsReconnect: w._needsReconnectFetch,
+                connectivityOnline: w._connectivityOnline,
+                apiHealthy: w.apiHealth.healthy,
             }));
         }
     }
@@ -1126,6 +1129,7 @@ class FakeWallhaven(threading.Thread):
     """
 
     per_query = False
+    detail_delay = 0.0  # seconds before /api/v1/w/<id> answers
 
     WALLPAPER_ID = "zz9fake"
 
@@ -1156,6 +1160,8 @@ class FakeWallhaven(threading.Thread):
                     }).encode()
                     ctype = "application/json"
                 elif self.path.startswith("/api/v1/w/"):
+                    owner.detail_requests += 1
+                    time.sleep(owner.detail_delay)
                     body = json.dumps({"data": owner.record(self.path.split("/")[4].split("?")[0])}).encode()
                     ctype = "application/json"
                 elif self.path.startswith("/api/v1/search"):
@@ -1182,6 +1188,7 @@ class FakeWallhaven(threading.Thread):
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
 
         self.queries: list[str] = []
+        self.detail_requests = 0
 
     def record(self, wid: str) -> dict:
         img = f"{self.base}/full/{wid}.png"
@@ -1417,6 +1424,47 @@ class ExplicitSearchTests(OnlineFeatureTests):
 
     def test_6_log_is_clean(self) -> None:
         self.assert_no_qml_errors()
+
+
+class CancelledRequestTests(OnlineFeatureTests):
+    """Moving on cancels running requests; that is not a lost connection.
+
+    It used to count as one, so the next connectivity check (up to 45 s later)
+    "reconnected" and changed the wallpaper again.
+    """
+
+    config_overrides = dict(
+        OnlineFeatureTests.config_overrides, ShowAttribution=True, WeightedSearchesEnabled=False, SearchText="alpha")
+
+    for _name in [n for n in dir(OnlineFeatureTests) if n.startswith("test_")]:
+        locals()[_name] = None
+
+    def test_next_while_details_load_is_not_an_outage(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        self.assertTrue(self.wait_for(lambda: self.current().startswith("alpha"), 15), self.qml.tail(30))
+        self.pump(1)
+        self.fake.detail_delay = 3
+        asked = self.fake.detail_requests
+        for _ in range(4):
+            self.send("next")
+            self.pump(0.4)
+        self.assertGreater(self.fake.detail_requests, asked + 1, "the test needs requests to cancel")
+        self.pump(0.6)
+        state = self.qml.state()
+        self.assertIs(state["needsReconnect"], False, "cancelling looked like a lost connection")
+        self.assertIs(state["connectivityOnline"], True)
+        self.assertIs(state["apiHealthy"], True)
+        # What the 45 s timer does: it must not change the wallpaper.
+        before = self.current()
+        self.fake.detail_delay = 0
+        self.call("checkConnectivity")
+        self.pump(2)
+        self.assertEqual(self.current(), before)
+
+    def test_zz_a_real_failure_still_counts(self) -> None:
+        self.fake.stop()
+        self.send("search", "bravo")
+        self.assertTrue(self.wait_for(lambda: self.qml.state()["needsReconnect"] is True, 15), self.qml.state())
 
 
 class EmptyWeightedSearchTests(OnlineFeatureTests):
