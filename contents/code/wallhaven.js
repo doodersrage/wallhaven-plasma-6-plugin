@@ -1270,7 +1270,7 @@ function searchDedupeFingerprint(cfg) {
 }
 
 function pluginVersion() {
-    return "3.8.0";
+    return "3.9.0";
 }
 
 function buildPresetFromConfig(name, cfg) {
@@ -1759,6 +1759,36 @@ function helperSetupCommand(scriptPath) {
         return "systemctl --user enable --now wallhaven-dbus.service";
     }
     return "bash '" + path.replace(/'/g, "'\\''") + "'";
+}
+
+// ---- settings dialog ----
+
+function foldSearchText(text) {
+    var out = String(text || "").toLowerCase();
+    // "ecran" finds "écran".
+    return out.normalize ? out.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : out;
+}
+
+// Every word of the query has to appear somewhere, in any order.
+function settingsSearchMatches(text, query) {
+    var haystack = foldSearchText(text);
+    return foldSearchText(query).split(/\s+/).every(function(word) {
+        return haystack.indexOf(word) !== -1;
+    });
+}
+
+// Which search decides the results, for the settings menu. Stored as three
+// switches (older than the menu); the order is getEffectiveSearchText()'s.
+function searchTypeFor(timeOfDay, schedule, weighted) {
+    return timeOfDay ? "daynight" : schedule ? "week" : weighted ? "weighted" : "single";
+}
+
+function searchTypeFlags(type) {
+    return {
+        timeOfDay: type === "daynight",
+        schedule: type === "week",
+        weighted: type === "weighted",
+    };
 }
 
 // ---- weighted searches: one "weight|query" per line ----

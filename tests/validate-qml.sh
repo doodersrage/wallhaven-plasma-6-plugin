@@ -139,6 +139,16 @@ for qml in [ui / "config.qml", *tab_files]:
             + ", ".join(missing_ids)
             + " (Plasma shows a blank wallpaper config panel)"
         )
+# SettingsSearch.qml sets visibility on every form row (8-space children).
+for qml in tab_files:
+    if qml.name == "SettingsSearch.qml":
+        continue
+    first_heading = False
+    for li, line in enumerate(qml.read_text().splitlines(), 1):
+        first_heading = first_heading or "isSection: true" in line
+        if first_heading and re.match(r" {12}visible:", line):
+            raise SystemExit(f"{qml.name}:{li}: form rows must use 'readonly property bool applies', not 'visible' "
+                             "(see SettingsSearch.qml)")
 # Plasma only reads cfg_* from config.qml: each tab's must be forwarded under the same name.
 config = (ui / "config.qml").read_text()
 for qml in tab_files:

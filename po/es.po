@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: org.robertsm.wallhaven 3.8.0\n"
+"Project-Id-Version: org.robertsm.wallhaven 3.9.0\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -59,6 +59,9 @@ msgstr "Add Next / Pause / Open actions on notifications"
 msgid "Advance all monitors in the same group together"
 msgstr "Avanzar todos los monitores del mismo grupo a la vez"
 
+msgid "Advanced"
+msgstr "Avanzado"
+
 msgid "All portrait"
 msgstr "Todo vertical"
 
@@ -77,8 +80,8 @@ msgstr "También aplicar el acento del fondo a apps GTK y kdeglobals"
 msgid "Anime"
 msgstr "Anime"
 
-msgid "Anime:"
-msgstr "Anime:"
+msgid "Another search type is in use: %1. Change it under All settings → Wallpapers."
+msgstr "Se está usando otro tipo de búsqueda: %1. Cámbialo en Todos los ajustes → Fondos."
 
 msgid "Any"
 msgstr "Cualquiera"
@@ -206,6 +209,12 @@ msgstr "Elige Wallhaven como tipo de fondo para ver el estado de sincronización
 msgid "Apply Wallhaven tag blacklist (Search + API key)"
 msgstr "Aplicar lista negra de etiquetas de Wallhaven (Búsqueda + clave API)"
 
+msgid "A preset also keeps categories, sorting, resolution and other filters. Use it here or share it."
+msgstr "Un preajuste también guarda categorías, orden, resolución y otros filtros. Úsalo aquí o compártelo."
+
+msgid "A saved search keeps the search text and purity. Use it from the panel widget."
+msgstr "Una búsqueda guardada conserva el texto y la pureza. Úsala desde el widget del panel."
+
 msgid "Ascending"
 msgstr "Ascendente"
 
@@ -314,6 +323,9 @@ msgstr "Explorar los resultados y elegir un fondo"
 msgid "Bug report file:"
 msgstr "Archivo de informe de error:"
 
+msgid "Bug reports"
+msgstr "Informes de errores"
+
 msgid "Bundled packs (one-click import):"
 msgstr "Paquetes incluidos (importación en un clic):"
 
@@ -364,9 +376,6 @@ msgstr "Cancelar calentamiento"
 
 msgid "Cannot warm cache while Wallhaven is unreachable or rate-limited."
 msgstr "No se puede precargar la caché mientras Wallhaven no responde o limita las peticiones."
-
-msgid "Categories"
-msgstr "Categorías"
 
 msgid "Categories:"
 msgstr "Categorías:"
@@ -455,11 +464,17 @@ msgstr "Se requieren el nombre de usuario y el identificador de la colección."
 msgid "Color:"
 msgstr "Color:"
 
+msgid "Colors for other programs"
+msgstr "Colores para otros programas"
+
 msgid "Comma-separated tags boosted in search"
 msgstr "Etiquetas separadas por comas con prioridad en la búsqueda"
 
 msgid "Comma-separated tags to exclude, e.g. nsfw, text"
 msgstr "Etiquetas a excluir, separadas por comas, p. ej. nsfw, text"
+
+msgid "Content"
+msgstr "Contenido"
 
 msgid "Contrast:"
 msgstr "Contraste:"
@@ -638,6 +653,9 @@ msgstr "Rojo oscuro"
 msgid "Date added"
 msgstr "Fecha de adición"
 
+msgid "Day and night"
+msgstr "Día y noche"
+
 msgid "Day-aware offline:"
 msgstr "Sin conexión según hora:"
 
@@ -761,9 +779,6 @@ msgstr "Vacío = ancho de pantalla"
 msgid "Enable \\"
 msgstr "Activar \\"
 
-msgid "Enabled"
-msgstr "Activado"
-
 msgid "Enable Ken Burns above for music-reactive pacing to take effect."
 msgstr "Activa Ken Burns arriba para que el ritmo musical tenga efecto."
 
@@ -857,9 +872,6 @@ msgstr "Filtrar colecciones:"
 msgid "Filters"
 msgstr "Filtros"
 
-msgid "Filter settings…"
-msgstr "Filtrar configuración…"
-
 msgid "Find preset:"
 msgstr "Buscar ajuste:"
 
@@ -880,9 +892,6 @@ msgstr "Bosque"
 
 msgid "General"
 msgstr "General"
-
-msgid "General:"
-msgstr "General:"
 
 msgid "Getting started:"
 msgstr "Primeros pasos:"
@@ -913,6 +922,9 @@ msgstr "Grupo %1 · “%2”"
 
 msgid "grp %1"
 msgstr "grp %1"
+
+msgid "Hide advanced options"
+msgstr "Ocultar opciones avanzadas"
 
 msgid "History & undo"
 msgstr "Historial y deshacer"
@@ -1190,9 +1202,6 @@ msgstr "minutos (0 = solo manual)"
 msgid "Min width:"
 msgstr "Ancho mín.:"
 
-msgid "Mix several searches instead of using one"
-msgstr "Mezclar varias búsquedas en lugar de usar una"
-
 msgid "Mode: %1"
 msgstr "Modo: %1"
 
@@ -1358,8 +1367,8 @@ msgstr "Aún no hay fondos recientes. Aparecen aquí al avanzar el pase."
 msgid "No search text to copy."
 msgstr "No hay texto de búsqueda para copiar."
 
-msgid "No settings match %1. Try another tab or clear the filter."
-msgstr "Ningún ajuste coincide con %1. Pruebe otra pestaña o borre el filtro."
+msgid "No settings match “%1”. Some only appear for a certain browse mode."
+msgstr "Ningún ajuste coincide con «%1». Algunos solo aparecen en un modo concreto."
 
 msgid "No tags to rate yet."
 msgstr "Aún no hay etiquetas que valorar."
@@ -1406,9 +1415,6 @@ msgstr "Ningún fondo de escritorio coincide con sus filtros actuales."
 msgid "NSFW"
 msgstr "NSFW"
 
-msgid "NSFW:"
-msgstr "NSFW:"
-
 msgid "NSFW needs a valid API key."
 msgstr "NSFW needs a valid API key."
 
@@ -1448,14 +1454,17 @@ msgstr "Oliva"
 msgid "Omit API key from settings / bug-report exports (recommended)"
 msgstr "Omitir la clave API de exportaciones de ajustes / errores (recomendado)"
 
-msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Search mode only; day/night and weekday searches take priority, and starting a search from the panel turns this off."
-msgstr "Una por línea: peso|búsqueda. 70 y 30 muestran alrededor de 70% y 30%. Solo en modo de búsqueda; las búsquedas de día/noche y por día de la semana tienen prioridad, e iniciar una búsqueda desde el panel desactiva esta opción."
+msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Starting a search from the panel switches back to one search."
+msgstr "Una por línea: peso|búsqueda. 70 y 30 muestran alrededor de 70% y 30%. Una búsqueda desde el panel vuelve a una sola búsqueda."
 
 msgid "On errors:"
 msgstr "En caso de error:"
 
 msgid "One screen with this enabled feeds the lock wallpaper for every monitor. Screens without it still repair a blank lock page from the shared copy. Ken Burns, enhance, and parallax stay on the desktop only. Prefer disk cache (and optional original download) for a full-resolution lock image."
 msgstr "Una pantalla con esta opción proporciona el fondo de bloqueo a todos los monitores. Las pantallas sin ella reparan una página vacía desde la copia compartida. Ken Burns, mejora y paralaje se quedan en el escritorio. Usa la caché en disco (y la descarga original) para una imagen de bloqueo a resolución completa."
+
+msgid "One search"
+msgstr "Una búsqueda"
 
 msgid "Only cycle cached wallpapers whose stored tags contain all these words."
 msgstr "Solo cicla fondos en caché cuyas etiquetas contengan todas estas palabras."
@@ -1565,9 +1574,6 @@ msgstr "Pausar si la sesión lleva varios minutos inactiva"
 msgid "People"
 msgstr "Personas"
 
-msgid "People:"
-msgstr "Personas:"
-
 msgid "Per-monitor cache:"
 msgstr "Caché por monitor:"
 
@@ -1654,9 +1660,6 @@ msgstr "Pruned %1 unpinned cache entr(y/ies)."
 
 msgid "Prune unpinned entries over slot limit"
 msgstr "Prune unpinned entries over slot limit"
-
-msgid "Purity"
-msgstr "Pureza"
 
 msgid "Purity:"
 msgstr "Pureza:"
@@ -1811,6 +1814,9 @@ msgstr "Saturación:"
 msgid "Save"
 msgstr "Save"
 
+msgid "Save as preset"
+msgstr "Guardar como preajuste"
+
 msgid "Save current API key to KWallet"
 msgstr "Guardar la clave API actual en KWallet"
 
@@ -1889,6 +1895,9 @@ msgstr "Búsqueda:"
 msgid "Search: %1"
 msgstr "Búsqueda: %1"
 
+msgid "Search all settings…"
+msgstr "Buscar en todos los ajustes…"
+
 msgid "Search string:"
 msgstr "Cadena de búsqueda:"
 
@@ -1900,6 +1909,9 @@ msgstr "Prueba de búsqueda: %1 resultado(s)."
 
 msgid "Search test failed (%1)."
 msgstr "Prueba de búsqueda fallida (%1)."
+
+msgid "Search type:"
+msgstr "Tipo de búsqueda:"
 
 msgid "Search wallhaven…"
 msgstr "Buscar en wallhaven…"
@@ -1943,9 +1955,6 @@ msgstr "Asistente de configuración:"
 msgid "SFW"
 msgstr "SFW"
 
-msgid "SFW:"
-msgstr "SFW:"
-
 msgid "Share preset:"
 msgstr "Compartir preajuste:"
 
@@ -1957,6 +1966,9 @@ msgstr "Atajos: ./dev-helper.sh install-shortcuts (Meta+Ctrl+Alt+flechas)"
 
 msgid "Show:"
 msgstr "Mostrar:"
+
+msgid "Show advanced options"
+msgstr "Mostrar opciones avanzadas"
 
 msgid "Show all settings…"
 msgstr "Mostrar todos los ajustes…"
@@ -1999,9 +2011,6 @@ msgstr "Fondos de escritorio similares"
 
 msgid "Sketchy"
 msgstr "Sketchy"
-
-msgid "Sketchy:"
-msgstr "Dudoso:"
 
 msgid "Skip"
 msgstr "Omitir"
@@ -2162,12 +2171,6 @@ msgstr "Tiempo agotado al obtener el ajuste."
 msgid "Timed out while loading collections."
 msgstr "Tiempo de espera agotado al cargar colecciones."
 
-msgid "Time of day:"
-msgstr "Hora del día:"
-
-msgid "Time-of-day searches apply in Search mode only (6am–8pm day, otherwise night)."
-msgstr "Las búsquedas por hora del día solo se aplican en modo Búsqueda (6:00–20:00 = día, en caso contrario noche)."
-
 msgid "Timeout is per request. Retries use the delay with exponential backoff, up to the max attempts."
 msgstr "El tiempo de espera es por solicitud. Los reintentos usan el retraso con retroceso exponencial, hasta el máximo de intentos."
 
@@ -2294,12 +2297,6 @@ msgstr "Nombre de usuario para sustituir colección/favoritos"
 msgid "username/id per line (optional # label)"
 msgstr "usuario/id por línea (etiqueta # opcional)"
 
-msgid "Use separate day/night searches"
-msgstr "Usar búsquedas diurnas/nocturnas separadas"
-
-msgid "Use separate weekday/weekend searches"
-msgstr "Usar búsquedas entre semana/fin de semana separadas"
-
 msgid "Uses the free Open-Meteo API (no key required); location is geocoded once and cached."
 msgstr "Usa la API gratuita Open-Meteo (sin clave); la ubicación se geocodifica una vez y se guarda."
 
@@ -2329,6 +2326,9 @@ msgstr "Variety"
 
 msgid "Variety bridge:"
 msgstr "Puente de Variety:"
+
+msgid "Variety, colors for other programs, network timeouts and bug report tools."
+msgstr "Variety, colores para otros programas, tiempos de espera de red y herramientas para informar de errores."
 
 msgid "Variety folder:"
 msgstr "Carpeta de Variety:"
@@ -2453,17 +2453,17 @@ msgstr "Ubicación del clima:"
 msgid "Weather-reactive search:"
 msgstr "Búsqueda reactiva al clima:"
 
+msgid "Weekdays and weekends"
+msgstr "Días laborables y fines de semana"
+
 msgid "Weekday search:"
 msgstr "Búsqueda entre semana:"
-
-msgid "Weekday/weekend searches apply in Search mode when time-of-day is disabled."
-msgstr "Las búsquedas entre semana/fin de semana se aplican en modo Búsqueda cuando la hora del día está desactivada."
 
 msgid "Weekend search:"
 msgstr "Búsqueda de fin de semana:"
 
-msgid "Week schedule:"
-msgstr "Programación semanal:"
+msgid "Weighted mix"
+msgstr "Mezcla ponderada"
 
 msgid "Weighted searches:"
 msgstr "Búsquedas ponderadas:"

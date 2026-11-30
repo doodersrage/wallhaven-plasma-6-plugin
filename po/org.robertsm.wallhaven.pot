@@ -60,6 +60,9 @@ msgstr ""
 msgid "Advance all monitors in the same group together"
 msgstr ""
 
+msgid "Advanced"
+msgstr ""
+
 msgid "All portrait"
 msgstr ""
 
@@ -78,7 +81,7 @@ msgstr ""
 msgid "Anime"
 msgstr ""
 
-msgid "Anime:"
+msgid "Another search type is in use: %1. Change it under All settings → Wallpapers."
 msgstr ""
 
 msgid "Any"
@@ -207,6 +210,12 @@ msgstr ""
 msgid "Apply Wallhaven tag blacklist (Search + API key)"
 msgstr ""
 
+msgid "A preset also keeps categories, sorting, resolution and other filters. Use it here or share it."
+msgstr ""
+
+msgid "A saved search keeps the search text and purity. Use it from the panel widget."
+msgstr ""
+
 msgid "Ascending"
 msgstr ""
 
@@ -315,6 +324,9 @@ msgstr ""
 msgid "Bug report file:"
 msgstr ""
 
+msgid "Bug reports"
+msgstr ""
+
 msgid "Bundled packs (one-click import):"
 msgstr ""
 
@@ -364,9 +376,6 @@ msgid "Cancel warm"
 msgstr ""
 
 msgid "Cannot warm cache while Wallhaven is unreachable or rate-limited."
-msgstr ""
-
-msgid "Categories"
 msgstr ""
 
 msgid "Categories:"
@@ -456,10 +465,16 @@ msgstr ""
 msgid "Color:"
 msgstr ""
 
+msgid "Colors for other programs"
+msgstr ""
+
 msgid "Comma-separated tags boosted in search"
 msgstr ""
 
 msgid "Comma-separated tags to exclude, e.g. nsfw, text"
+msgstr ""
+
+msgid "Content"
 msgstr ""
 
 msgid "Contrast:"
@@ -639,6 +654,9 @@ msgstr ""
 msgid "Date added"
 msgstr ""
 
+msgid "Day and night"
+msgstr ""
+
 msgid "Day-aware offline:"
 msgstr ""
 
@@ -762,9 +780,6 @@ msgstr ""
 msgid "Enable \"
 msgstr ""
 
-msgid "Enabled"
-msgstr ""
-
 msgid "Enable Ken Burns above for music-reactive pacing to take effect."
 msgstr ""
 
@@ -858,9 +873,6 @@ msgstr ""
 msgid "Filters"
 msgstr ""
 
-msgid "Filter settings…"
-msgstr ""
-
 msgid "Find preset:"
 msgstr ""
 
@@ -880,9 +892,6 @@ msgid "Forest"
 msgstr ""
 
 msgid "General"
-msgstr ""
-
-msgid "General:"
 msgstr ""
 
 msgid "Getting started:"
@@ -913,6 +922,9 @@ msgid "Group %1 · “%2”"
 msgstr ""
 
 msgid "grp %1"
+msgstr ""
+
+msgid "Hide advanced options"
 msgstr ""
 
 msgid "History & undo"
@@ -1191,9 +1203,6 @@ msgstr ""
 msgid "Min width:"
 msgstr ""
 
-msgid "Mix several searches instead of using one"
-msgstr ""
-
 msgid "Mode: %1"
 msgstr ""
 
@@ -1359,7 +1368,7 @@ msgstr ""
 msgid "No search text to copy."
 msgstr ""
 
-msgid "No settings match %1. Try another tab or clear the filter."
+msgid "No settings match “%1”. Some only appear for a certain browse mode."
 msgstr ""
 
 msgid "No tags to rate yet."
@@ -1407,9 +1416,6 @@ msgstr ""
 msgid "NSFW"
 msgstr ""
 
-msgid "NSFW:"
-msgstr ""
-
 msgid "NSFW needs a valid API key."
 msgstr ""
 
@@ -1449,13 +1455,16 @@ msgstr ""
 msgid "Omit API key from settings / bug-report exports (recommended)"
 msgstr ""
 
-msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Search mode only; day/night and weekday searches take priority, and starting a search from the panel turns this off."
+msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Starting a search from the panel switches back to one search."
 msgstr ""
 
 msgid "On errors:"
 msgstr ""
 
 msgid "One screen with this enabled feeds the lock wallpaper for every monitor. Screens without it still repair a blank lock page from the shared copy. Ken Burns, enhance, and parallax stay on the desktop only. Prefer disk cache (and optional original download) for a full-resolution lock image."
+msgstr ""
+
+msgid "One search"
 msgstr ""
 
 msgid "Only cycle cached wallpapers whose stored tags contain all these words."
@@ -1566,9 +1575,6 @@ msgstr ""
 msgid "People"
 msgstr ""
 
-msgid "People:"
-msgstr ""
-
 msgid "Per-monitor cache:"
 msgstr ""
 
@@ -1654,9 +1660,6 @@ msgid "Pruned %1 unpinned cache entr(y/ies)."
 msgstr ""
 
 msgid "Prune unpinned entries over slot limit"
-msgstr ""
-
-msgid "Purity"
 msgstr ""
 
 msgid "Purity:"
@@ -1812,6 +1815,9 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+msgid "Save as preset"
+msgstr ""
+
 msgid "Save current API key to KWallet"
 msgstr ""
 
@@ -1890,6 +1896,9 @@ msgstr ""
 msgid "Search: %1"
 msgstr ""
 
+msgid "Search all settings…"
+msgstr ""
+
 msgid "Search string:"
 msgstr ""
 
@@ -1900,6 +1909,9 @@ msgid "Search test: %1 result(s)."
 msgstr ""
 
 msgid "Search test failed (%1)."
+msgstr ""
+
+msgid "Search type:"
 msgstr ""
 
 msgid "Search wallhaven…"
@@ -1944,9 +1956,6 @@ msgstr ""
 msgid "SFW"
 msgstr ""
 
-msgid "SFW:"
-msgstr ""
-
 msgid "Share preset:"
 msgstr ""
 
@@ -1957,6 +1966,9 @@ msgid "Shortcuts: ./dev-helper.sh install-shortcuts (Meta+Ctrl+Alt+arrows)"
 msgstr ""
 
 msgid "Show:"
+msgstr ""
+
+msgid "Show advanced options"
 msgstr ""
 
 msgid "Show all settings…"
@@ -1999,9 +2011,6 @@ msgid "Similar Wallpapers"
 msgstr ""
 
 msgid "Sketchy"
-msgstr ""
-
-msgid "Sketchy:"
 msgstr ""
 
 msgid "Skip"
@@ -2163,12 +2172,6 @@ msgstr ""
 msgid "Timed out while loading collections."
 msgstr ""
 
-msgid "Time of day:"
-msgstr ""
-
-msgid "Time-of-day searches apply in Search mode only (6am–8pm day, otherwise night)."
-msgstr ""
-
 msgid "Timeout is per request. Retries use the delay with exponential backoff, up to the max attempts."
 msgstr ""
 
@@ -2295,12 +2298,6 @@ msgstr ""
 msgid "username/id per line (optional # label)"
 msgstr ""
 
-msgid "Use separate day/night searches"
-msgstr ""
-
-msgid "Use separate weekday/weekend searches"
-msgstr ""
-
 msgid "Uses the free Open-Meteo API (no key required); location is geocoded once and cached."
 msgstr ""
 
@@ -2329,6 +2326,9 @@ msgid "Variety"
 msgstr ""
 
 msgid "Variety bridge:"
+msgstr ""
+
+msgid "Variety, colors for other programs, network timeouts and bug report tools."
 msgstr ""
 
 msgid "Variety folder:"
@@ -2454,16 +2454,16 @@ msgstr ""
 msgid "Weather-reactive search:"
 msgstr ""
 
-msgid "Weekday search:"
+msgid "Weekdays and weekends"
 msgstr ""
 
-msgid "Weekday/weekend searches apply in Search mode when time-of-day is disabled."
+msgid "Weekday search:"
 msgstr ""
 
 msgid "Weekend search:"
 msgstr ""
 
-msgid "Week schedule:"
+msgid "Weighted mix"
 msgstr ""
 
 msgid "Weighted searches:"

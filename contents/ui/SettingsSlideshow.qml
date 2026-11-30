@@ -9,6 +9,7 @@ QtControls2.ScrollView {
     id: slideshowScroll
 
     required property var settings   // config.qml root
+    property alias slideshowForm: slideshowForm
     property alias cfg_RandomInterval: intervalSpin.value
     property alias cfg_SlideshowPaused: slideshowPausedCheck.checked
     property alias cfg_IntervalJitterPercent: jitterSpin.value
@@ -60,23 +61,22 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Timing")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.SpinBox {
             id: intervalSpin
+            readonly property string searchTerms: "interval min"
 
             Kirigami.FormData.label: i18n("Interval (min):")
-            visible: settings.rowVisible(["interval", "min"])
             from: 0
             to: 10080
         }
 
         QtControls2.CheckBox {
             id: slideshowPausedCheck
+            readonly property string searchTerms: "pause"
 
             Kirigami.FormData.label: i18n("Pause:")
-            visible: settings.rowVisible(["pause"])
             text: i18n("Pause automatic slideshow")
             enabled: intervalSpin.value > 0
         }
@@ -90,66 +90,66 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: jitterSpin
+            readonly property string searchTerms: "interval jitter"
 
             Kirigami.FormData.label: i18n("Interval jitter (%):")
-            visible: settings.advancedVisible(["interval", "jitter"])
             from: 0
             to: 50
         }
 
         QtControls2.SpinBox {
             id: dayIntervalSpin
+            readonly property string searchTerms: "day interval min"
 
             Kirigami.FormData.label: i18n("Day interval (min):")
-            visible: settings.advancedVisible(["day", "interval", "min"])
             from: 0
             to: 10080
         }
 
         QtControls2.SpinBox {
             id: nightIntervalSpin
+            readonly property string searchTerms: "night interval min"
 
             Kirigami.FormData.label: i18n("Night interval (min):")
-            visible: settings.advancedVisible(["night", "interval", "min"])
             from: 0
             to: 10080
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "day night interval"
             Kirigami.FormData.label: " "
             text: i18n("Day/night intervals override the base interval when set (6am–8pm = day).")
             opacity: 0.7
             wrapMode: Text.WordWrap
-            visible: settings.advancedVisible(["day", "night", "interval"])
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Pause automatically")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.CheckBox {
             id: pauseInactiveCheck
+            readonly property string searchTerms: "screen lock pause"
 
             Kirigami.FormData.label: i18n("Screen lock pause:")
-            visible: settings.advancedVisible(["screen", "lock", "pause"])
             text: i18n("Pause the slideshow while the screen is locked")
         }
 
         QtControls2.CheckBox {
             id: pauseIdleCheck
+            readonly property string searchTerms: "idle pause"
 
             Kirigami.FormData.label: i18n("Idle pause:")
-            visible: settings.advancedVisible(["idle", "pause"])
             text: i18n("Pause when the session has been idle for several minutes")
         }
 
         QtControls2.SpinBox {
             id: idlePauseMinutesSpin
+            readonly property string searchTerms: "idle threshold min"
+            readonly property bool applies: (pauseIdleCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Idle threshold (min):")
-            visible: settings.advancedVisible(["idle", "threshold", "min"])
             from: 1
             to: 120
             enabled: pauseIdleCheck.checked
@@ -157,17 +157,18 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: pauseBatteryCheck
+            readonly property string searchTerms: "battery pause"
 
             Kirigami.FormData.label: i18n("Battery pause:")
-            visible: settings.advancedVisible(["battery", "pause"])
             text: i18n("Pause slideshow on low battery")
         }
 
         QtControls2.SpinBox {
             id: batteryThresholdSpin
+            readonly property string searchTerms: "battery threshold"
+            readonly property bool applies: (pauseBatteryCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Battery threshold (%):")
-            visible: settings.advancedVisible(["battery", "threshold"])
             from: 5
             to: 80
             enabled: pauseBatteryCheck.checked
@@ -176,14 +177,13 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Transitions & motion")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.ComboBox {
             id: transitionCombo
+            readonly property string searchTerms: "transition"
 
             Kirigami.FormData.label: i18n("Transition:")
-            visible: settings.advancedVisible(["transition"])
             textRole: "label"
             valueRole: "value"
             model: [{
@@ -209,9 +209,9 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: crossfadeSpin
+            readonly property string searchTerms: "crossfade ms"
 
             Kirigami.FormData.label: i18n("Crossfade (ms):")
-            visible: settings.advancedVisible(["crossfade", "ms"])
             from: 0
             to: 3000
             stepSize: 100
@@ -219,17 +219,18 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: kenBurnsCheck
+            readonly property string searchTerms: "ken burns"
 
             Kirigami.FormData.label: i18n("Ken Burns:")
-            visible: settings.advancedVisible(["ken", "burns"])
             text: i18n("Slow pan/zoom")
         }
 
         QtControls2.SpinBox {
             id: kenBurnsSpeedSpin
+            readonly property string searchTerms: "ken burns speed"
+            readonly property bool applies: (kenBurnsCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Ken Burns speed:")
-            visible: settings.advancedVisible(["ken", "burns", "speed"])
             from: 1
             to: 100
             enabled: kenBurnsCheck.checked
@@ -237,28 +238,30 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: musicReactiveCheck
+            readonly property string searchTerms: "music reactive pacing"
+            readonly property bool applies: (kenBurnsCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Music-reactive pacing:")
-            visible: settings.advancedVisible(["music", "reactive", "pacing"])
             text: i18n("Speed up Ken Burns panning while music is playing (via MPRIS)")
             enabled: kenBurnsCheck.checked
         }
 
         QtControls2.Label {
+            readonly property bool applies: !kenBurnsCheck.checked
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: !kenBurnsCheck.checked
             text: i18n("Enable Ken Burns above for music-reactive pacing to take effect.")
         }
 
         QtControls2.SpinBox {
             id: musicReactiveIntensitySpin
+            readonly property string searchTerms: "music reactivity"
+            readonly property bool applies: ((musicReactiveCheck.checked && kenBurnsCheck.checked) || settings.searching)
 
             Kirigami.FormData.label: i18n("Music reactivity (%):")
-            visible: settings.advancedVisible(["music", "reactivity"])
             from: 0
             to: 100
             enabled: musicReactiveCheck.checked && kenBurnsCheck.checked
@@ -266,17 +269,18 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: parallaxCheck
+            readonly property string searchTerms: "parallax"
 
             Kirigami.FormData.label: i18n("Parallax:")
-            visible: settings.advancedVisible(["parallax"])
             text: i18n("Slowly pan across the wallpaper")
         }
 
         QtControls2.SpinBox {
             id: parallaxStrengthSpin
+            readonly property string searchTerms: "parallax strength"
+            readonly property bool applies: (parallaxCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Parallax strength:")
-            visible: settings.advancedVisible(["parallax", "strength"])
             from: 0
             to: 100
             enabled: parallaxCheck.checked
@@ -284,23 +288,22 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: reducedMotionCheck
+            readonly property string searchTerms: "reduced motion accessibility a11y"
 
             Kirigami.FormData.label: i18n("Reduced motion:")
-            visible: settings.rowVisible(["reduced", "motion", "accessibility", "a11y"])
             text: i18n("Disable Ken Burns and parallax motion (accessibility / battery)")
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Image")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.ComboBox {
             id: qualityCombo
+            readonly property string searchTerms: "image quality"
 
             Kirigami.FormData.label: i18n("Download size:")
-            visible: settings.advancedVisible(["image", "quality"])
             textRole: "label"
             valueRole: "value"
             model: [{
@@ -317,17 +320,18 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: imageEnhanceCheck
+            readonly property string searchTerms: "image enhance"
 
             Kirigami.FormData.label: i18n("Image enhance:")
-            visible: settings.advancedVisible(["image", "enhance"])
             text: i18n("Apply brightness/contrast/saturation adjustments to the wallpaper")
         }
 
         QtControls2.SpinBox {
             id: enhanceBrightnessSpin
+            readonly property string searchTerms: "brightness"
+            readonly property bool applies: (imageEnhanceCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Brightness:")
-            visible: settings.advancedVisible(["brightness"])
             from: -100
             to: 100
             stepSize: 5
@@ -338,9 +342,10 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: enhanceContrastSpin
+            readonly property string searchTerms: "contrast"
+            readonly property bool applies: (imageEnhanceCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Contrast:")
-            visible: settings.advancedVisible(["contrast"])
             from: -100
             to: 100
             stepSize: 5
@@ -351,9 +356,10 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: enhanceSaturationSpin
+            readonly property string searchTerms: "saturation"
+            readonly property bool applies: (imageEnhanceCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Saturation:")
-            visible: settings.advancedVisible(["saturation"])
             from: -100
             to: 300
             stepSize: 5
@@ -363,12 +369,12 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property bool applies: imageEnhanceCheck.checked
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: imageEnhanceCheck.checked
             text: i18n("0% means no change on each slider. Rendered client-side; the cached image on disk is not modified.")
         }
 
@@ -383,22 +389,22 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("On-screen overlay")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.CheckBox {
             id: attributionCheck
+            readonly property string searchTerms: "attribution"
 
             Kirigami.FormData.label: i18n("Attribution:")
-            visible: settings.advancedVisible(["attribution"])
             text: i18n("Show overlay on desktop")
         }
 
         QtControls2.ComboBox {
             id: attributionCornerCombo
+            readonly property string searchTerms: "attribution corner"
+            readonly property bool applies: (attributionCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Attribution corner:")
-            visible: settings.advancedVisible(["attribution", "corner"])
             textRole: "label"
             valueRole: "value"
             enabled: attributionCheck.checked
@@ -419,9 +425,10 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: attributionHideSpin
+            readonly property string searchTerms: "auto hide sec"
+            readonly property bool applies: (attributionCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Auto-hide (sec):")
-            visible: settings.advancedVisible(["auto", "hide", "sec"])
             from: 0
             to: 120
             enabled: attributionCheck.checked
@@ -429,9 +436,10 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: attributionScaleSpin
+            readonly property string searchTerms: "font scale"
+            readonly property bool applies: (attributionCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Font scale (%):")
-            visible: settings.advancedVisible(["font", "scale"])
             from: 70
             to: 150
             enabled: attributionCheck.checked
@@ -439,9 +447,9 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: statusBannerCheck
+            readonly property string searchTerms: "desktop banner"
 
             Kirigami.FormData.label: i18n("Desktop banner:")
-            visible: settings.advancedVisible(["desktop", "banner"])
             text: i18n("Show status messages on the wallpaper")
         }
     }

@@ -18,7 +18,7 @@ Wallhaven for Plasma 6 is a **wallpaper plugin** (runs inside `plasmashell`), a 
 | Session watchers | `contents/ui/SessionMonitors.qml` | Battery, idle, music, weather (each only while enabled) |
 | Effects / overlays | `KenBurns.qml`, `StatusBanner.qml`, `AttributionBanner.qml`, `DetailsSheet.qml` | Pan/zoom values and on-desktop UI |
 | Pure logic | `contents/code/wallhaven.js` | URLs, picking, cache LRU, presets, migration, bus ingestion (`.pragma library`) |
-| Settings | `contents/ui/config.qml` + `Settings*.qml` | `config.qml`: every `cfg_*` (Plasma only looks there), shared functions, Essentials page. One `Settings<Tab>.qml` per tab; tabs reach the rest only through `settings.<member>` |
+| Settings | `contents/ui/config.qml` + `Settings*.qml` | `config.qml`: every `cfg_*` (Plasma only looks there), shared functions, Essentials page. One `Settings<Tab>.qml` per tab; tabs reach the rest only through `settings.<member>`. `SettingsSearch.qml` (one per tab) decides which rows show |
 | Config schema | `contents/config/main.xml` | All persisted keys (`ConfigSchemaVersion`) |
 | D-Bus service | `tools/wallhaven-dbus.py` | File I/O, KWallet, lock-screen sync, upscaler, change signals, MPRIS, KRunner, Variety watch |
 | Plasmoid | `plasmoid/contents/ui/main.qml` + `StatusWatcher.qml` | Thumbnail, controls, history, per-monitor picker |
@@ -83,7 +83,8 @@ Slow methods (`RunArgv`, `Upscale`, lock sync, KWallet) run in a worker thread a
 5. Never two **`visible:`** bindings on the same QML object.
 6. Never react to a config key with `Connections { function onFooChanged() }` — it is never called. Add the key to a fingerprint binding.
 7. In settings forms, give every wrapping text `Layout.preferredWidth: settings.helpTextWidth` (`root.` in `config.qml`) and every text field `Layout.maximumWidth` of the same. Keep checkbox labels short; they do not wrap. Otherwise the page slides sideways when a field gets focus (`test_forms_fit_the_settings_window`).
-8. New service behaviour gets its **own D-Bus method**; do not widen `RunArgv`.
+8. Settings rows (from a form's first heading on) never set `visible`; `SettingsSearch.qml` does. A row that only makes sense sometimes declares `readonly property bool applies`. Hide an option only if it has **no effect** then, and add `|| settings.searching` (plus `enabled:`) so a search still finds it. Never read another row's `visible`: it is false in closed tabs. Rows are searched automatically; `searchTerms` adds synonyms. Help text goes below its control, labelled `" "`.
+9. New service behaviour gets its **own D-Bus method**; do not widen `RunArgv`.
 
 `./scripts/check-config-wiring.sh` enforces (2) and warns on (1); `tests/check-qml-refs.py` enforces (6) and dangling references.
 

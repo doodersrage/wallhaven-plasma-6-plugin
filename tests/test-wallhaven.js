@@ -125,6 +125,38 @@ function testSpanMessages() {
     assert(!Wallhaven.controlCommandTargetsGroup("span", "DP-2", "DP-2", "search"), "only for span messages");
 }
 
+function testSettingsSearchMatches() {
+    var m = Wallhaven.settingsSearchMatches;
+    assert(m("Ken Burns speed:", "ken"), "substring, any case");
+    assert(m("Battery threshold (%): Pause", "pause battery"), "all words, any order");
+    assert(!m("Battery threshold", "battery lock"), "every word is needed");
+    assert(m("Écran de verrouillage", "ecran"), "accents do not matter in the text");
+    assert(m("Ecran", "écran"), "nor in the query");
+    assert(m("anything", "  "), "blank query matches");
+}
+
+function testSearchType() {
+    assert(Wallhaven.searchTypeFor(false, false, false) === "single", "plain search");
+    // Several switches on (possible before the menu): show the one the engine uses.
+    assert(Wallhaven.searchTypeFor(true, true, true) === "daynight", "day/night wins");
+    assert(Wallhaven.searchTypeFor(false, true, true) === "week", "then weekdays");
+    ["single", "daynight", "week", "weighted"].forEach(function(type) {
+        var f = Wallhaven.searchTypeFlags(type);
+        assert(Wallhaven.searchTypeFor(f.timeOfDay, f.schedule, f.weighted) === type, "round trip " + type);
+        assert([f.timeOfDay, f.schedule, f.weighted].filter(Boolean).length <= 1, "one switch at most");
+    });
+    // The menu and the engine must agree on which search is used.
+    var cfg = { BrowseMode: "search", SearchText: "single", WeekdaySearch: "week", WeekendSearch: "week",
+        DaySearch: "daynight", NightSearch: "daynight", ActiveWeightedSearch: "weighted" };
+    for (var bits = 0; bits < 8; bits++) {
+        cfg.TimeOfDayEnabled = !!(bits & 1);
+        cfg.ScheduleEnabled = !!(bits & 2);
+        cfg.ActiveWeightedSearch = (bits & 4) ? "weighted" : "";
+        assert(Wallhaven.getEffectiveSearchText(cfg)
+            === Wallhaven.searchTypeFor(cfg.TimeOfDayEnabled, cfg.ScheduleEnabled, !!(bits & 4)), "agrees for " + bits);
+    }
+}
+
 function testSimilarSearch() {
     assert(Wallhaven.buildSimilarSearchQuery("abc12") === "like:abc12", "similar query");
 }
@@ -1106,6 +1138,8 @@ function testPathHelpers() {
     testTasteProfile,
     testSpanLayout,
     testSpanMessages,
+    testSettingsSearchMatches,
+    testSearchType,
 ].forEach(function(run) {
     run();
 });

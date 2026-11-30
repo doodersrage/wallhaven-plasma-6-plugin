@@ -12,6 +12,7 @@ ENGINE_QML="${ROOT}/contents/ui/Engine.qml"
 # Runtime / engine-managed — no settings UI alias required.
 INTERNAL_KEYS=(
     SeenIdsJson DiskCacheIndexJson CacheNamespace CacheFileNamespace TasteProfileJson
+    SettingsFilterHint
     PreviewImage PreviewWallpaperId PreviewThumbUrl PreviewAttribution PreviewWallpaperDetails
     ApiKeyValid CollectionRotationIndex
     WeatherResolvedLat WeatherResolvedLon WeatherTagCache

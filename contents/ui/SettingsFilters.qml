@@ -10,6 +10,7 @@ QtControls2.ScrollView {
     id: filtersScroll
 
     required property var settings   // config.qml root
+    property alias filtersForm: filtersForm
     property alias cfg_FileTypeFilter: fileTypeCombo.currentValue
     property alias cfg_CategoryGeneral: generalCheck.checked
     property alias cfg_CategoryAnime: animeCheck.checked
@@ -53,111 +54,105 @@ QtControls2.ScrollView {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
-            visible: !settings.searchFilters && !settings.uiSimple
+            visible: !settings.searchFilters && !settings.searching
             type: Kirigami.MessageType.Information
             text: i18n("Category, purity, ratio, color, blacklist, and time-of-day filters apply to Search mode only. Collection and Favorites use the collection API as-is.")
         }
 
         Kirigami.Separator {
-            Kirigami.FormData.label: i18n("Categories")
+            Kirigami.FormData.label: i18n("Content")
             Kirigami.FormData.isSection: true
-            visible: settings.searchFilters && settings.settingsFilter === ""
         }
 
-        QtControls2.CheckBox {
-            id: generalCheck
+        RowLayout {
+            readonly property bool applies: settings.searchFilters
+            readonly property string searchTerms: [i18n("General"), i18n("Anime"), i18n("People")].join(" ")
 
-            Kirigami.FormData.label: i18n("General:")
-            text: i18n("Enabled")
-            visible: settings.searchFilters
+            Kirigami.FormData.label: i18n("Categories:")
+
+            QtControls2.CheckBox {
+                id: generalCheck
+
+                text: i18n("General")
+            }
+
+            QtControls2.CheckBox {
+                id: animeCheck
+
+                text: i18n("Anime")
+            }
+
+            QtControls2.CheckBox {
+                id: peopleCheck
+
+                text: i18n("People")
+            }
         }
 
-        QtControls2.CheckBox {
-            id: animeCheck
+        RowLayout {
+            readonly property bool applies: settings.searchFilters
+            readonly property string searchTerms: [i18n("SFW"), i18n("Sketchy"), i18n("NSFW")].join(" ")
 
-            Kirigami.FormData.label: i18n("Anime:")
-            text: i18n("Enabled")
-            visible: settings.searchFilters
-        }
+            Kirigami.FormData.label: i18n("Purity:")
 
-        QtControls2.CheckBox {
-            id: peopleCheck
+            QtControls2.CheckBox {
+                id: sfwCheck
 
-            Kirigami.FormData.label: i18n("People:")
-            text: i18n("Enabled")
-            visible: settings.searchFilters
-        }
+                text: i18n("SFW")
+            }
 
-        Kirigami.Separator {
-            Kirigami.FormData.label: i18n("Purity")
-            Kirigami.FormData.isSection: true
-            visible: settings.searchFilters && settings.settingsFilter === ""
-        }
+            QtControls2.CheckBox {
+                id: sketchyCheck
 
-        QtControls2.CheckBox {
-            id: sfwCheck
+                text: i18n("Sketchy")
+            }
 
-            Kirigami.FormData.label: i18n("SFW:")
-            text: i18n("Enabled")
-            visible: settings.searchFilters
-        }
+            QtControls2.CheckBox {
+                id: nsfwCheck
 
-        QtControls2.CheckBox {
-            id: sketchyCheck
-
-            Kirigami.FormData.label: i18n("Sketchy:")
-            text: i18n("Enabled")
-            visible: settings.searchFilters
-        }
-
-        QtControls2.CheckBox {
-            id: nsfwCheck
-
-            Kirigami.FormData.label: i18n("NSFW:")
-            text: i18n("Enabled")
-            visible: settings.searchFilters
+                text: i18n("NSFW")
+            }
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Resolution & Ratio")
             Kirigami.FormData.isSection: true
-            visible: settings.searchFilters && settings.settingsFilter === ""
         }
 
         QtControls2.TextField {
             id: minWidthField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Min width:")
             placeholderText: i18n("Empty = screen width")
-            visible: settings.searchFilters
         }
 
         QtControls2.TextField {
             id: minHeightField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Min height:")
             placeholderText: i18n("Empty = screen height")
-            visible: settings.searchFilters
         }
 
         QtControls2.TextField {
             id: resolutionsField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Exact resolutions:")
             placeholderText: i18n("e.g. 1920x1080,2560x1440")
-            visible: settings.searchFilters
         }
 
         QtControls2.ComboBox {
             id: ratioCombo
+            readonly property bool applies: settings.searchFilters
 
             Kirigami.FormData.label: i18n("Ratio:")
             textRole: "label"
             valueRole: "value"
-            visible: settings.searchFilters
             model: [{
                 "label": i18n("All wide"),
                 "value": "landscape"
@@ -181,11 +176,11 @@ QtControls2.ScrollView {
 
         QtControls2.ComboBox {
             id: fileTypeCombo
+            readonly property bool applies: settings.searchFilters
 
             Kirigami.FormData.label: i18n("File type:")
             textRole: "label"
             valueRole: "value"
-            visible: settings.searchFilters
             model: [{
                 "label": i18n("Any"),
                 "value": ""
@@ -203,11 +198,11 @@ QtControls2.ScrollView {
 
         QtControls2.ComboBox {
             id: colorCombo
+            readonly property bool applies: settings.searchFilters
 
             Kirigami.FormData.label: i18n("Color:")
             textRole: "label"
             valueRole: "value"
-            visible: settings.searchFilters
             model: [{
                 "label": i18n("Any"),
                 "value": ""
@@ -306,17 +301,17 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: smartColorCheck
+            readonly property string searchTerms: "smart color search"
 
             Kirigami.FormData.label: i18n("Smart color search:")
-            visible: settings.advancedVisible(["smart", "color", "search"])
             text: i18n("Set color filter from current wallpaper palette")
         }
 
         QtControls2.CheckBox {
             id: preferSharpMatchesCheck
+            readonly property string searchTerms: "image quality"
 
             Kirigami.FormData.label: i18n("Sharpness:")
-            visible: settings.rowVisible(["image", "quality"])
             text: i18n("Favor images that fit this screen")
         }
 
@@ -326,23 +321,21 @@ QtControls2.ScrollView {
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: preferSharpMatchesCheck.visible
             text: i18n("Prefer sharper matches (bias random picks toward images that fit your screen size and aspect ratio without heavy upscaling or cropping)")
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Tags & blocking")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.TextField {
             id: tagFavoritesField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Favorite tags:")
             placeholderText: i18n("Comma-separated tags boosted in search")
-            visible: settings.searchFilters
             text: settings.favoriteTagsText()
             Binding on text {
                 when: !tagFavoritesField.activeFocus
@@ -353,25 +346,25 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: learnFromLikesCheck
+            readonly property string searchTerms: "learn likes taste"
 
             Kirigami.FormData.label: i18n("Learn from likes:")
-            visible: settings.advancedVisible(["learn", "likes", "taste"])
             text: i18n("Show wallpapers similar to ones you like more often")
         }
 
         QtControls2.Label {
+            readonly property bool applies: learnFromLikesCheck.checked
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: learnFromLikesCheck.checked && learnFromLikesCheck.visible
             text: i18n("Likes and dislikes change the odds instead of editing your tag lists. New results are compared by category and colors, cached ones also by tags. Works with random order. Stays on this computer.")
         }
 
         QtControls2.Button {
+            readonly property bool applies: learnFromLikesCheck.checked
             Kirigami.FormData.label: " "
-            visible: learnFromLikesCheck.checked && learnFromLikesCheck.visible
             enabled: settings.liveWallpaper !== null
             text: i18n("Clear learned preferences")
             onClicked: {
@@ -382,11 +375,11 @@ QtControls2.ScrollView {
 
         QtControls2.TextField {
             id: tagBlocklistField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Tag blocklist:")
             placeholderText: i18n("Comma-separated tags to exclude, e.g. nsfw, text")
-            visible: settings.searchFilters
             text: settings.tagBlocklistText()
             Binding on text {
                 when: !tagBlocklistField.activeFocus
@@ -397,23 +390,23 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: blacklistCheck
+            readonly property bool applies: settings.searchFilters
 
             Kirigami.FormData.label: i18n("Account blacklist:")
             text: i18n("Apply Wallhaven tag blacklist (Search + API key)")
-            visible: settings.searchFilters
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "blocked ids"
             Kirigami.FormData.label: i18n("Blocked IDs:")
-            visible: settings.advancedVisible(["blocked", "ids"])
             wrapMode: Text.WordWrap
             opacity: 0.7
             text: settings.wallpaperConfiguration ? i18n("%1 blocked wallpaper(s)", Wallhaven.parseBlockedIds(settings.wallpaperConfiguration.BlockedIdsJson || "[]").length) : i18n("Apply Wallhaven as the wallpaper type to manage the blocklist.")
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "clear blocklist"
             Kirigami.FormData.label: i18n("Clear blocklist:")
-            visible: settings.advancedVisible(["clear", "blocklist"])
             text: i18n("Clear blocklist")
             enabled: settings.liveWallpaper !== null
             onClicked: {
@@ -434,20 +427,19 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Repeats")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.CheckBox {
             id: dedupCheck
+            readonly property string searchTerms: "duplicates"
 
             Kirigami.FormData.label: i18n("Duplicates:")
-            visible: settings.rowVisible(["duplicates"])
             text: i18n("Avoid recent duplicates (saved across restarts, up to 2000 IDs)")
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "seen history"
             Kirigami.FormData.label: i18n("Seen history:")
-            visible: settings.rowVisible(["seen", "history"])
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap

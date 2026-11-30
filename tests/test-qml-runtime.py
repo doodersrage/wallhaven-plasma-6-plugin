@@ -315,6 +315,7 @@ Window {
 # shows it: wallpaperConfiguration is the config map, liveWallpaper the item.
 SETTINGS_HARNESS = """import QtQuick
 import QtQuick.Window
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 
 Window {
@@ -323,9 +324,11 @@ Window {
     width: 1100
     height: 900
 
+    property var catalog: (%(catalog)s)
+
     // KLocalizedContext provides this in Plasma; config.qml finds it here.
     function i18n(text) {
-        var out = String(text);
+        var out = String(catalog[text] || text);
         for (var i = 1; i < arguments.length; i++)
             out = out.split("%%" + i).join(String(arguments[i]));
         return out;
@@ -378,6 +381,39 @@ Window {
                 var result = null;
                 if (call.fn === "__setDialog")
                     dialogLoader.item[call.args[0]] = call.args[1];
+                if (call.fn === "__rows") {
+                    // Labels of the options on screen, per tab, for a search text.
+                    var dlg = dialogLoader.item;
+                    if (call.args.length > 0)
+                        dlg.searchText = call.args[0];
+                    result = { counts: [], tabs: [], headings: [], openTab: -1 };
+                    dlg.tabSearches.forEach(function(s) { s.update(); });
+                    dlg.showMatchingTab();
+                    result.openTab = dlg.currentTab;
+                    for (var t = 0; t < dlg.tabSearches.length; t++) {
+                        dlg.currentTab = t;
+                        var labels = [], heads = [];
+                        dlg.tabSearches[t].sections.forEach(function(section) {
+                            if (section.item.visible)
+                                heads.push(section.item.Kirigami.FormData.label);
+                            section.groups.forEach(function(group) {
+                                if (group.some(function(row) { return row.item.visible; }))
+                                    labels.push(group[0].item.Kirigami.FormData.label);
+                            });
+                        });
+                        result.counts.push(dlg.tabSearches[t].matches);
+                        result.tabs.push(labels);
+                        result.headings.push(heads);
+                    }
+                    dlg.currentTab = result.openTab;
+                }
+                if (call.fn === "__pickSearchType") {
+                    var combo = dialogLoader.item.tabSearches[0].form.parent;
+                    while (combo && combo.searchTypeCombo === undefined)
+                        combo = combo.parent;
+                    combo.searchTypeCombo.currentIndex = call.args[0];
+                    combo.searchTypeCombo.activated(call.args[0]);
+                }
                 if (call.fn === "__formWidths") {
                     // Widest FormLayout (hidden tabs included: they share their width).
                     var widest = 0, forms = 0;
@@ -431,6 +467,7 @@ Window {
                 wallpaperEffectiveKey: w.effectiveApiKey,
                 previewWallpaperId: d.previewWallpaperId,
                 useKWalletChecked: d.cfg_UseKWalletForApiKey,
+                searchFlags: [d.cfg_TimeOfDayEnabled, d.cfg_ScheduleEnabled, d.cfg_WeightedSearchesEnabled],
                 dialogServiceOnline: d.dbusServiceOnline,
                 dialogPollCompleted: d.dbusPollCompleted,
             }));
@@ -1444,12 +1481,16 @@ class SettingsDialogRuntimeTests(RuntimeBase):
 
     wallet_key = API_KEY
     config_overrides = dict(WallpaperRuntimeTests.config_overrides, ApiKey="")
+    language = ""
 
     @classmethod
     def setUpClass(cls) -> None:
         super().setUpClass()
         cls.seed_cache()
         cls.prepare_stubs()
+        cls.catalog = {}
+        if cls.language:
+            cls.catalog = json.loads((ROOT / "po" / "catalog" / f"{cls.language}.json").read_text(encoding="utf-8"))
         harness = cls.tmp / "settings-harness.qml"
         cls.call_file = cls.tmp / "harness-call.json"
         cls.call_file.write_text("", encoding="utf-8")
@@ -1458,6 +1499,7 @@ class SettingsDialogRuntimeTests(RuntimeBase):
             "main_url": (ui / "main.qml").as_uri(),
             "config_url": (ui / "config.qml").as_uri(),
             "call_url": cls.call_file.as_uri(),
+            "catalog": json.dumps(cls.catalog),
         }, encoding="utf-8")
         cls.qml = QmlProcess(
             [QML_HOST_PYTHON, str(QML_HOST), str(harness), str(cls.stubs), str(cls.config_file)], cls.env,
@@ -1583,6 +1625,157 @@ class BrowsePopupTests(RuntimeBase):
         self.assertEqual(self.fake.queries, ["delta"], "exactly one request per search")
         self.pump(2)
         self.assert_no_qml_errors()
+
+
+class SettingsLayoutTests(SettingsDialogRuntimeTests):
+    """What All settings shows, with and without a search. Uses the real forms."""
+
+    # Both on, which was possible before the search-type menu.
+    config_overrides = dict(SettingsDialogRuntimeTests.config_overrides)
+
+    test_dialog_loads_and_uses_the_wallet_key = None
+    test_forms_fit_the_settings_window = None
+    test_every_switch_is_wired_through_to_its_tab = None
+
+    def setUp(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 30), self.qml.tail())
+        self.set("SettingsUiMode", "advanced")
+        self.set("BrowseMode", "search")
+        for key in ("TimeOfDayEnabled", "ScheduleEnabled", "WeightedSearchesEnabled", "KenBurnsEnabled",
+                    "SmartOfflineEnabled", "SmartOfflineDayAware"):
+            self.set(key, False)
+        self.set("DiskCacheEnabled", True)
+        self.rows("")
+
+    def set(self, key: str, value) -> None:
+        self.call("__setDialog", f"cfg_{key}", value)
+
+    def rows(self, query: str) -> dict:
+        self.call("__rows", query)
+        self.pump(0.3)  # bindings on `visible` and the deferred update
+        return self.call("__rows")
+
+    def test_options_hide_while_their_parent_is_off(self) -> None:
+        self.assertNotIn("Ken Burns speed:", self.rows("")["tabs"][2])
+        self.set("KenBurnsEnabled", True)
+        self.assertIn("Ken Burns speed:", self.rows("")["tabs"][2])
+        self.set("KenBurnsEnabled", False)
+        # ...but a search still finds them.
+        found = self.rows("ken speed")
+        self.assertIn("Ken Burns speed:", found["tabs"][2])
+        self.assertNotIn("Parallax:", found["tabs"][2])
+        self.assertEqual(found["openTab"], 2, "opens the tab with the result")
+        self.assertNotIn("Ken Burns speed:", self.rows("")["tabs"][2], "hidden again afterwards")
+
+    def test_options_that_stay_in_use_stay_visible(self) -> None:
+        self.set("DiskCacheEnabled", False)
+        self.set("OfflineOnlyMode", True)
+        storage = self.rows("")["tabs"][4]
+        for label in ("Offline only:", "Metered network:", "Preload count:"):
+            self.assertIn(label, storage)
+        self.assertNotIn("Max cache slots:", storage)
+        self.assertIn("Sync group:", self.rows("")["tabs"][3])
+        # Day-aware offline uses the day/night words with any search type.
+        self.assertNotIn("Day search:", self.rows("")["tabs"][0])
+        self.set("SmartOfflineEnabled", True)
+        self.set("SmartOfflineDayAware", True)
+        self.assertIn("Day search:", self.rows("")["tabs"][0])
+
+    def test_search_covers_every_row(self) -> None:
+        everything = self.rows("")
+        self.assertGreater(sum(everything["counts"]), 80, everything["counts"])
+        for count, labels in zip(everything["counts"], everything["tabs"]):
+            self.assertEqual(count, len(labels), labels)
+        # Min width ignored the search before; its tab stayed full.
+        found = self.rows("battery threshold")
+        self.assertEqual([t for t in found["tabs"] if t], [["Battery threshold (%):"]])
+        self.assertEqual([h for h in found["headings"] if h], [["Pause automatically"]], "only its heading")
+        self.assertEqual(self.rows("ultrawide ratio")["tabs"][3], ["Span screens:"], "finds help text")
+        self.assertIn("Ratio:", self.rows("21×9")["tabs"][1], "finds menu choices")
+        self.assertIn("Purity:", self.rows("sketchy")["tabs"][1], "finds controls inside a row")
+        self.assertEqual(sum(self.rows("zzqx")["counts"]), 0)
+
+    def test_clearing_a_search_brings_everything_back(self) -> None:
+        # In the closed tabs too, where Qt reports every row as not visible.
+        before = self.rows("")
+        for query in ("battery", "zzqx", "cache"):
+            self.rows(query)
+        after = self.rows("")
+        self.assertEqual(after["tabs"], before["tabs"])
+        self.assertEqual(after["headings"], before["headings"])
+        for label, tab in (("Browse mode:", 0), ("Disk cache:", 4), ("Lock screen:", 3)):
+            self.assertIn(label, after["tabs"][tab])
+
+    def test_typed_values_are_not_searched(self) -> None:
+        self.set("SearchText", "zebrafish")
+        self.assertEqual(self.rows("zebrafish")["tabs"][0], [])
+
+    def test_no_heading_without_options(self) -> None:
+        self.assertIn("Sorting", self.rows("")["headings"][0])
+        self.set("BrowseMode", "local")
+        local = self.rows("")
+        self.assertNotIn("Sorting", local["headings"][0])
+        self.assertNotIn("Collection user:", local["tabs"][0])
+        self.assertIn("Local folder:", local["tabs"][0])
+
+    def test_advanced_options_are_folded_but_searchable(self) -> None:
+        maintenance = self.rows("")
+        self.assertNotIn("Request timeout (sec):", maintenance["tabs"][5])
+        self.assertNotIn("Network", maintenance["headings"][5])
+        self.assertIn("Advanced", maintenance["headings"][5])
+        self.assertIn("Request timeout (sec):", self.rows("timeout")["tabs"][5])
+        self.rows("")
+        self.call("__setDialog", "showAdvancedOptions", True)
+        shown = self.rows("")
+        self.call("__setDialog", "showAdvancedOptions", False)
+        for label in ("Variety folder:", "Panel tint hint:", "Request timeout (sec):", "Debug log:"):
+            self.assertIn(label, shown["tabs"][5])
+
+    def test_search_type_menu(self) -> None:
+        def flags() -> list:
+            return self.qml.state()["searchFlags"]
+
+        # Conflicting old settings: shows what the engine uses and changes nothing.
+        self.set("TimeOfDayEnabled", True)
+        self.set("ScheduleEnabled", True)
+        shown = self.rows("")["tabs"][0]
+        self.assertIn("Day search:", shown)
+        self.assertNotIn("Weekday search:", shown)
+        self.assertNotIn("Search string:", shown)
+        self.assertTrue(self.wait_for(lambda: flags() == [True, True, False], 3), flags())
+        self.call("__pickSearchType", 0)  # what the menu already shows is index 1
+        self.assertTrue(self.wait_for(lambda: flags() == [False, False, False], 3), flags())
+        self.assertIn("Search string:", self.rows("")["tabs"][0])
+        for index, expected, label in ((2, [False, True, False], "Weekend search:"),
+                                       (3, [False, False, True], "Weighted searches:"),
+                                       (1, [True, False, False], "Night search:")):
+            self.call("__pickSearchType", index)
+            self.assertTrue(self.wait_for(lambda: flags() == expected, 3), (index, flags()))
+            self.assertIn(label, self.rows("")["tabs"][0])
+        # The menu keeps following the settings after it was used.
+        self.set("TimeOfDayEnabled", False)
+        self.assertIn("Search string:", self.rows("")["tabs"][0])
+
+    def test_zz_log_is_clean(self) -> None:
+        self.assert_no_qml_errors()
+        self.assertFalse([line for line in self.qml.lines if "Binding loop" in line])
+
+
+class TranslatedSettingsSearchTests(SettingsLayoutTests):
+    """The search uses the words on screen, not a list of English ones."""
+
+    language = "de"
+
+    for _name in [n for n in dir(SettingsLayoutTests) if n.startswith("test_")]:
+        locals()[_name] = None
+
+    def test_finds_translated_names(self) -> None:
+        for english, tab in (("Battery threshold (%):", 2), ("Min width:", 1), ("Request timeout (sec):", 5)):
+            translated = self.catalog[english]
+            self.assertNotEqual(translated, english)
+            found = self.rows(translated.rstrip(":"))
+            self.assertIn(translated, found["tabs"][tab], found)
+            self.assertLess(sum(found["counts"]), 12, found)
 
 
 class PlasmoidRuntimeTests(RuntimeBase):

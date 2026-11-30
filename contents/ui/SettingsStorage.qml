@@ -9,12 +9,8 @@ QtControls2.ScrollView {
     id: storageScroll
 
     required property var settings   // config.qml root
-    readonly property bool smartOfflineRelevant: !settings.uiSimple
-        || settings.browseModeSelected === "playlist" || offlineOnlyCheck.checked
-    property alias cfg_ApiKey: apiKeyField.text
-    property alias cfg_RequestTimeoutSec: requestTimeoutSpin.value
-    property alias cfg_RetryDelaySec: retryDelaySpin.value
-    property alias cfg_RetryAttempts: retryAttemptsSpin.value
+    property alias storageForm: storageForm
+        property alias cfg_ApiKey: apiKeyField.text
     property alias cfg_DiskCacheEnabled: diskCacheCheck.checked
     property alias cfg_DiskCacheMaxSlots: diskCacheSlotsSpin.value
     property alias cfg_DiskCacheMaxMb: diskCacheMaxMbSpin.value
@@ -44,42 +40,41 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Wallhaven account")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.TextField {
             id: apiKeyField
+            readonly property string searchTerms: "api key"
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("API key:")
-            visible: settings.rowVisible(["api", "key"])
             placeholderText: i18n("Optional; required for NSFW and favorites")
             echoMode: TextInput.Password
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "api key"
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.75
-            visible: settings.rowVisible(["api", "key"])
             text: settings.liveWallpaper && settings.liveWallpaper.apiKeyDisplayHint
                 ? settings.liveWallpaper.apiKeyDisplayHint
                 : i18n("No live wallpaper binding for key status.")
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "validate key"
             Kirigami.FormData.label: i18n("Validate key:")
-            visible: !settings.uiSimple && settings.rowVisible(["validate", "key"])
             text: settings.apiKeyValidator.checking ? i18n("Checking…") : i18n("Test API key")
             enabled: settings.effectiveApiKey !== "" && !settings.apiKeyValidator.checking
             onClicked: settings.apiKeyValidator.validate()
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "api key clear"
             Kirigami.FormData.label: i18n("Clear key:")
-            visible: settings.rowVisible(["api", "key", "clear"])
             text: i18n("Clear API key")
             enabled: apiKeyField.text !== "" || (settings.liveWallpaper && settings.liveWallpaper.clearApiKey)
             onClicked: {
@@ -93,27 +88,27 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property bool applies: settings.apiKeyValidator.statusText !== ""
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: settings.apiKeyValidator.statusText !== ""
             text: settings.apiKeyValidator.statusText
         }
 
         QtControls2.CheckBox {
             id: kwalletCheck
+            readonly property string searchTerms: "kwallet wallet api key secret security"
 
             Kirigami.FormData.label: i18n("KWallet:")
             text: i18n("Load API key from KWallet on startup (recommended)")
-            visible: !settings.uiSimple && settings.rowVisible(["kwallet", "wallet", "api", "key", "secret", "security"])
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "kwallet wallet api key secret security"
             Kirigami.FormData.label: i18n("Save to KWallet:")
             text: i18n("Save current API key to KWallet")
-            visible: !settings.uiSimple && settings.rowVisible(["kwallet", "wallet", "api", "key", "secret", "security"])
             enabled: settings.liveWallpaper !== null && apiKeyField.text.trim() !== ""
             onClicked: {
                 if (!settings.liveWallpaper || !settings.liveWallpaper.saveApiKeyToKWallet)
@@ -133,34 +128,34 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "kwallet wallet api key secret"
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: settings.rowVisible(["kwallet", "wallet", "api", "key", "secret"])
             text: i18n("Moves the key into KWallet (folder org.robertsm.wallhaven, entry apikey) and removes it from the wallpaper settings file.")
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Disk cache")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.CheckBox {
             id: diskCacheCheck
+            readonly property string searchTerms: "disk cache"
 
             Kirigami.FormData.label: i18n("Disk cache:")
-            visible: settings.advancedVisible(["disk", "cache"])
             text: i18n("Cache recent wallpapers locally; oldest unused are replaced")
         }
 
         QtControls2.SpinBox {
             id: diskCacheSlotsSpin
+            readonly property string searchTerms: "max cache slots"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Max cache slots:")
-            visible: settings.advancedVisible(["max", "cache", "slots"])
             from: 5
             to: 200
             enabled: diskCacheCheck.checked
@@ -168,36 +163,38 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: diskCacheMaxMbSpin
+            readonly property string searchTerms: "max cache mb quota size"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Max cache size (MB):")
-            visible: settings.advancedVisible(["max", "cache", "mb", "quota", "size"])
             from: 0
             to: 10240
             enabled: diskCacheCheck.checked
         }
 
         QtControls2.Label {
+            readonly property bool applies: diskCacheMaxMbSpin.applies
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: diskCacheMaxMbSpin.visible
             text: i18n("0 = no size limit (slot limit still applies). Unpinned oldest entries are pruned first.")
         }
 
         QtControls2.CheckBox {
             id: cacheDownloadOriginalCheck
+            readonly property string searchTerms: "cache original file"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Cache original file:")
-            visible: settings.advancedVisible(["cache", "original", "file"])
             text: i18n("Download the full-resolution file from Wallhaven (requires curl)")
             enabled: diskCacheCheck.checked
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "per monitor cache"
             Kirigami.FormData.label: i18n("Per-monitor cache:")
-            visible: settings.advancedVisible(["per", "monitor", "cache"])
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
@@ -208,16 +205,17 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "cache status"
             Kirigami.FormData.label: i18n("Cache status:")
-            visible: settings.advancedVisible(["cache", "status"])
             wrapMode: Text.WordWrap
             opacity: 0.7
             text: settings.liveWallpaper ? i18n("%1 cached wallpaper(s)", settings.liveWallpaper.diskCacheEntryCount) : i18n("Apply Wallhaven as the wallpaper type to see cache stats.")
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "clear cache"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
             Kirigami.FormData.label: i18n("Clear cache:")
-            visible: settings.advancedVisible(["clear", "cache"])
             text: i18n("Clear disk cache")
             enabled: settings.liveWallpaper !== null && diskCacheCheck.checked
             onClicked: {
@@ -230,76 +228,75 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: preloadCountSpin
+            readonly property string searchTerms: "preload count"
 
             Kirigami.FormData.label: i18n("Preload count:")
-            visible: settings.advancedVisible(["preload", "count"])
             from: 0
             to: 4
-            enabled: adaptivePreloadCheck.checked
         }
 
         QtControls2.CheckBox {
             id: adaptivePreloadCheck
+            readonly property string searchTerms: "adaptive preload"
 
             Kirigami.FormData.label: i18n("Adaptive preload:")
-            visible: settings.advancedVisible(["adaptive", "preload"])
             text: i18n("Reduce preloads when offline or metered")
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Offline & trips")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.CheckBox {
             id: offlineCacheCheck
+            readonly property string searchTerms: "offline fallback"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Offline fallback:")
-            visible: settings.advancedVisible(["offline", "fallback"])
             text: i18n("Show cached wallpapers when the network fails")
             enabled: diskCacheCheck.checked
         }
 
         QtControls2.CheckBox {
             id: offlineOnlyCheck
+            readonly property string searchTerms: "offline only"
 
             Kirigami.FormData.label: i18n("Offline only:")
-            visible: settings.advancedVisible(["offline", "only"])
             text: i18n("Never use the network; cycle cached wallpapers only")
-            enabled: diskCacheCheck.checked
+            // Works without the cache too, so it must always be possible to turn off.
+            enabled: diskCacheCheck.checked || checked
         }
 
         QtControls2.CheckBox {
             id: meteredCacheCheck
+            readonly property string searchTerms: "metered network"
 
             Kirigami.FormData.label: i18n("Metered network:")
-            visible: settings.advancedVisible(["metered", "network"])
             text: i18n("Use cache only on cellular connections")
-            enabled: diskCacheCheck.checked
+            // Works without the cache too, so it must always be possible to turn off.
+            enabled: diskCacheCheck.checked || checked
         }
 
         QtControls2.CheckBox {
             id: smartOfflineCheck
+            readonly property string searchTerms: "smart offline playlist cache"
             Kirigami.FormData.label: i18n("Smart offline:")
             text: i18n("Prefer pinned / higher-resolution cache entries when offline or in playlist mode")
-            visible: storageScroll.smartOfflineRelevant
-                && settings.rowVisible(["smart", "offline", "playlist", "cache"])
         }
 
         QtControls2.CheckBox {
             id: smartOfflineDayCheck
+            readonly property string searchTerms: "smart offline day night playlist cache"
+            readonly property bool applies: smartOfflineCheck.checked || settings.searching
             Kirigami.FormData.label: i18n("Day-aware offline:")
             text: i18n("Bias cached picks using day/night search words and stored cache tags")
-            // Not smartOfflineCheck.visible: reading it while loading is a binding loop.
-            visible: storageScroll.smartOfflineRelevant && smartOfflineCheck.checked
-                && settings.rowVisible(["smart", "offline", "day", "night", "playlist", "cache"])
             enabled: smartOfflineCheck.checked
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "trip offline travel"
             Kirigami.FormData.label: i18n("Trip mode:")
-            visible: settings.rowVisible(["trip", "offline", "travel"])
             text: i18n("Trip mode 24h (warm + cache only)")
             enabled: settings.liveWallpaper !== null
             onClicked: {
@@ -309,12 +306,12 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "trip offline travel"
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.75
-            visible: settings.rowVisible(["trip", "offline", "travel"])
             text: {
                 if (!settings.liveWallpaper)
                     return "";
@@ -326,8 +323,8 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "trip offline travel"
             Kirigami.FormData.label: " "
-            visible: settings.rowVisible(["trip", "offline", "travel"])
             text: i18n("End trip mode")
             enabled: settings.liveWallpaper !== null
             onClicked: {
@@ -338,17 +335,19 @@ QtControls2.ScrollView {
 
         QtControls2.SpinBox {
             id: cacheWarmCountSpin
+            readonly property string searchTerms: "warm cache prefetch"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Warm cache count:")
-            visible: settings.advancedVisible(["warm", "cache", "prefetch"])
             from: 1
             to: 48
             enabled: diskCacheCheck.checked
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "warm cache"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
             Kirigami.FormData.label: i18n("Warm cache:")
-            visible: settings.advancedVisible(["warm", "cache"])
             text: i18n("Download matching wallpapers into cache now")
             enabled: settings.liveWallpaper !== null && diskCacheCheck.checked
                 && !(settings.liveWallpaper && settings.liveWallpaper._warmActive)
@@ -359,8 +358,8 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "warm cache cancel"
             Kirigami.FormData.label: " "
-            visible: settings.advancedVisible(["warm", "cache", "cancel"])
             text: i18n("Cancel cache warm")
             enabled: settings.liveWallpaper !== null && !!(settings.liveWallpaper && settings.liveWallpaper._warmActive)
             onClicked: {
@@ -370,24 +369,24 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "warm cache progress"
+            readonly property bool applies: !!(settings.liveWallpaper && settings.liveWallpaper._warmActive)
             Kirigami.FormData.label: i18n("Warm progress:")
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
-            visible: settings.advancedVisible(["warm", "cache", "progress"])
-                && !!(settings.liveWallpaper && settings.liveWallpaper._warmActive)
             text: settings.liveWallpaper
                 ? i18n("Warming… %1 / %2", settings.liveWallpaper._warmDone || 0, settings.liveWallpaper._warmTarget || 0)
                 : ""
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "trip cache fill"
             Kirigami.FormData.label: i18n("Trip cache fill:")
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.8
-            visible: settings.advancedVisible(["trip", "cache", "fill"])
             text: {
                 if (!settings.liveWallpaper)
                     return i18n("Open wallpaper settings on a desktop to see cache fill.");
@@ -399,8 +398,9 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "prune cache"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
             Kirigami.FormData.label: i18n("Prune cache:")
-            visible: settings.advancedVisible(["prune", "cache"])
             text: i18n("Prune unpinned entries over slot limit")
             enabled: settings.liveWallpaper !== null && diskCacheCheck.checked
             onClicked: {
@@ -412,33 +412,33 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Upscaling")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.CheckBox {
             id: upscaleCheck
+            readonly property string searchTerms: "upscale low res"
+            readonly property bool applies: (diskCacheCheck.checked || settings.searching)
 
             Kirigami.FormData.label: i18n("Upscale low-res:")
-            visible: settings.advancedVisible(["upscale", "low", "res"])
             text: i18n("Use an external AI upscaler for wallpapers smaller than your screen, if installed")
             enabled: diskCacheCheck.checked
         }
 
         QtControls2.Label {
+            readonly property bool applies: upscaleCheck.checked
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: upscaleCheck.checked
             text: i18n("Requires the D-Bus service and realesrgan-ncnn-vulkan on your PATH, and disk cache enabled above. Falls back to plain scaling when either is missing.")
         }
 
         QtControls2.Label {
+            readonly property bool applies: upscaleCheck.checked
             Kirigami.FormData.label: i18n("Upscaler status:")
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: upscaleCheck.checked
             text: {
                 if (settings.liveWallpaper === null)
                     return i18n("Apply Wallhaven as the wallpaper type to check.");
@@ -453,8 +453,9 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "re upscale"
+            readonly property bool applies: ((upscaleCheck.checked && diskCacheCheck.checked) || settings.searching)
             Kirigami.FormData.label: i18n("Re-upscale:")
-            visible: settings.advancedVisible(["re", "upscale"])
             text: i18n("Re-upscale cached wallpapers")
             enabled: settings.liveWallpaper !== null && upscaleCheck.checked && diskCacheCheck.checked
             onClicked: {
@@ -464,34 +465,33 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property bool applies: upscaleCheck.checked
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: upscaleCheck.checked
             text: i18n("Applies the upscaler to wallpapers already in the disk cache whose native resolution falls short of your screen. Cache entries saved before this setting existed have no recorded resolution and are skipped; they'll be covered next time they're re-cached.")
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Cache manager")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "refresh cache list"
             Kirigami.FormData.label: i18n("Refresh cache list:")
-            visible: settings.advancedVisible(["refresh", "cache", "list"])
             text: i18n("Refresh cached wallpapers")
             onClicked: settings.refreshCacheModel()
         }
 
         QtControls2.TextField {
             id: cacheBrowserFilterField
+            readonly property string searchTerms: "cache filter tag"
             Layout.maximumWidth: settings.helpTextWidth
             Kirigami.FormData.label: i18n("Filter cache:")
             placeholderText: i18n("id, tag, category…")
-            visible: settings.advancedVisible(["cache", "filter", "tag"])
             text: settings.cacheBrowserFilter
             onTextChanged: {
                 settings.cacheBrowserFilter = text;
@@ -501,9 +501,9 @@ QtControls2.ScrollView {
 
         QtControls2.CheckBox {
             id: cacheBrowserPinnedCheck
+            readonly property string searchTerms: "cache pinned filter"
             Kirigami.FormData.label: i18n("Pinned only:")
             text: i18n("Show pinned cache entries only")
-            visible: settings.advancedVisible(["cache", "pinned", "filter"])
             checked: settings.cacheBrowserPinnedOnly
             onCheckedChanged: {
                 settings.cacheBrowserPinnedOnly = checked;
@@ -577,48 +577,6 @@ QtControls2.ScrollView {
 
             }
 
-        }
-
-        Kirigami.Separator {
-            Kirigami.FormData.label: i18n("Network")
-            Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
-        }
-
-        QtControls2.SpinBox {
-            id: requestTimeoutSpin
-
-            Kirigami.FormData.label: i18n("Request timeout (sec):")
-            visible: settings.advancedVisible(["request", "timeout", "sec"])
-            from: 5
-            to: 120
-        }
-
-        QtControls2.SpinBox {
-            id: retryDelaySpin
-
-            Kirigami.FormData.label: i18n("Retry delay (sec):")
-            visible: settings.advancedVisible(["retry", "delay", "sec"])
-            from: 1
-            to: 300
-        }
-
-        QtControls2.SpinBox {
-            id: retryAttemptsSpin
-
-            Kirigami.FormData.label: i18n("Max retry attempts:")
-            visible: settings.advancedVisible(["max", "retry", "attempts"])
-            from: 1
-            to: 20
-        }
-
-        QtControls2.Label {
-            Layout.fillWidth: true
-            Layout.preferredWidth: settings.helpTextWidth
-            wrapMode: Text.WordWrap
-            opacity: 0.7
-            visible: !settings.uiSimple
-            text: i18n("Timeout is per request. Retries use the delay with exponential backoff, up to the max attempts.")
         }
     }
 

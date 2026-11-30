@@ -53,6 +53,8 @@ QtControls2.ScrollView {
     property alias searchTextField: searchTextField
     property alias sortingsCombo: sortingsCombo
     property alias sourceForm: sourceForm
+    property alias searchTypeCombo: searchTypeCombo
+    readonly property string searchTypeName: searchTypeCombo.currentText
     property alias timeOfDayCheck: timeOfDayCheck
     property alias topRangeCombo: topRangeCombo
 
@@ -68,14 +70,13 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Source")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.ComboBox {
             id: browseModeCombo
+            readonly property string searchTerms: "browse mode source search collection playlist offline favorites similar local folder"
 
             Kirigami.FormData.label: i18n("Browse mode:")
-            visible: settings.rowVisible(["browse", "mode", "source", "search", "collection", "playlist", "offline", "favorites", "similar", "local", "folder"])
             textRole: "label"
             valueRole: "value"
             model: [{
@@ -100,50 +101,108 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "playlist offline cache pinned"
+            readonly property bool applies: browseModeCombo.currentValue === "playlist"
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: browseModeCombo.currentValue === "playlist" && settings.rowVisible(["playlist", "offline", "cache", "pinned"])
             text: i18n("Cycles the disk cache (and optional pinned-only subset) with no network fetches. Pin wallpapers under Storage → Cache manager.")
         }
 
         QtControls2.CheckBox {
             id: playlistPinnedCheck
+            readonly property string searchTerms: "playlist pinned cache offline"
+            readonly property bool applies: browseModeCombo.currentValue === "playlist"
             Kirigami.FormData.label: i18n("Playlist pins:")
             text: i18n("Only play pinned cache entries")
-            visible: browseModeCombo.currentValue === "playlist" && settings.rowVisible(["playlist", "pinned", "cache", "offline"])
         }
 
         QtControls2.TextField {
             id: offlineTagQueryField
+            readonly property string searchTerms: "offline tag filter playlist cache"
+            readonly property bool applies: (settings.offlineOnlySelected || browseModeCombo.currentValue === "playlist")
             Layout.maximumWidth: settings.helpTextWidth
             Kirigami.FormData.label: i18n("Offline tag filter:")
             placeholderText: i18n("mountains nature")
             // settings first: the other way round is a binding loop while loading.
-            visible: (settings.offlineOnlySelected || browseModeCombo.currentValue === "playlist")
-                && settings.rowVisible(["offline", "tag", "filter", "playlist", "cache"])
         }
 
         QtControls2.Label {
+            readonly property bool applies: offlineTagQueryField.applies
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: offlineTagQueryField.visible
             text: i18n("Only cycle cached wallpapers whose stored tags contain all these words.")
         }
 
         QtControls2.Label {
+            readonly property bool applies: browseModeCombo.currentValue === "similar"
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: browseModeCombo.currentValue === "similar"
             text: i18n("Keeps searching for wallpapers similar to the one on screen (like:ID). Start in Search or Collection mode first if the screen is empty.")
+        }
+
+        // The three switches behind the menu. They keep their own settings, which
+        // older versions, backups and presets use.
+        QtObject {
+            id: timeOfDayCheck
+            property bool checked: false
+        }
+
+        QtObject {
+            id: scheduleCheck
+            property bool checked: false
+        }
+
+        QtObject {
+            id: weightedSearchesCheck
+            property bool checked: false
+        }
+
+        QtControls2.ComboBox {
+            id: searchTypeCombo
+
+            readonly property bool applies: browseModeCombo.currentValue === "search"
+            readonly property string type: Wallhaven.searchTypeFor(
+                timeOfDayCheck.checked, scheduleCheck.checked, weightedSearchesCheck.checked)
+
+            Kirigami.FormData.label: i18n("Search type:")
+            textRole: "label"
+            model: [{
+                "label": i18n("One search"),
+                "value": "single"
+            }, {
+                "label": i18n("Day and night"),
+                "value": "daynight"
+            }, {
+                "label": i18n("Weekdays and weekends"),
+                "value": "week"
+            }, {
+                "label": i18n("Weighted mix"),
+                "value": "weighted"
+            }]
+            // Only the user changes the switches: settings saved before this menu
+            // can have several on, and opening the dialog must not touch them.
+            onActivated: function(index) {
+                var picked = model[index].value;
+                if (picked === type)
+                    return;
+                var flags = Wallhaven.searchTypeFlags(picked);
+                timeOfDayCheck.checked = flags.timeOfDay;
+                scheduleCheck.checked = flags.schedule;
+                weightedSearchesCheck.checked = flags.weighted;
+            }
+
+            Binding on currentIndex {
+                value: ["single", "daynight", "week", "weighted"].indexOf(searchTypeCombo.type)
+            }
         }
 
         QtControls2.TextField {
@@ -152,87 +211,175 @@ QtControls2.ScrollView {
 
             Kirigami.FormData.label: i18n("Search string:")
             placeholderText: i18n("Tags, keywords, e.g. nature anime")
-            visible: browseModeCombo.currentValue === "search" && settings.fieldVisible(["search", "tags", "query"])
+            readonly property string searchTerms: "search tags query"
+            // Also what a weighted mix falls back to while its list is empty.
+            readonly property bool usedBySearch: searchTypeCombo.type === "single"
+                || (searchTypeCombo.type === "weighted"
+                    && Wallhaven.parseWeightedSearches(weightedSearchesField.text).length === 0)
+            readonly property bool applies: searchTypeCombo.applies && (usedBySearch || settings.searching)
+            enabled: usedBySearch
         }
 
-        QtControls2.Button {
-            Kirigami.FormData.label: i18n("Test search:")
-            text: settings.searchValidator.checking ? i18n("Testing…") : i18n("Test search")
-            visible: !settings.uiSimple && browseModeCombo.currentValue === "search"
-            enabled: !settings.searchValidator.checking
-            onClicked: settings.searchValidator.testSearch()
+        QtControls2.TextField {
+            id: daySearchField
+            Layout.maximumWidth: settings.helpTextWidth
+
+            // Day-aware offline picks use these words too, whatever the search type.
+            readonly property bool used: settings.dayAwareOfflineSelected
+                || (searchTypeCombo.applies && searchTypeCombo.type === "daynight")
+            readonly property bool applies: used || (searchTypeCombo.applies && settings.searching)
+
+            Kirigami.FormData.label: i18n("Day search:")
+            placeholderText: i18n("6am–8pm")
+            enabled: used
+        }
+
+        QtControls2.TextField {
+            id: nightSearchField
+            Layout.maximumWidth: settings.helpTextWidth
+
+            // Day-aware offline picks use these words too, whatever the search type.
+            readonly property bool used: settings.dayAwareOfflineSelected
+                || (searchTypeCombo.applies && searchTypeCombo.type === "daynight")
+            readonly property bool applies: used || (searchTypeCombo.applies && settings.searching)
+
+            Kirigami.FormData.label: i18n("Night search:")
+            placeholderText: i18n("8pm–6am")
+            enabled: used
+        }
+
+        QtControls2.TextField {
+            id: weekdaySearchField
+            Layout.maximumWidth: settings.helpTextWidth
+
+            readonly property bool applies: searchTypeCombo.applies && (searchTypeCombo.type === "week" || settings.searching)
+
+            Kirigami.FormData.label: i18n("Weekday search:")
+            placeholderText: i18n("Mon–Fri")
+            enabled: searchTypeCombo.type === "week"
+        }
+
+        QtControls2.TextField {
+            id: weekendSearchField
+            Layout.maximumWidth: settings.helpTextWidth
+
+            readonly property bool applies: searchTypeCombo.applies && (searchTypeCombo.type === "week" || settings.searching)
+
+            Kirigami.FormData.label: i18n("Weekend search:")
+            placeholderText: i18n("Sat–Sun")
+            enabled: searchTypeCombo.type === "week"
+        }
+
+        QtControls2.TextArea {
+            id: weightedSearchesField
+            Layout.maximumWidth: settings.helpTextWidth
+            Layout.preferredWidth: settings.helpTextWidth
+            wrapMode: TextEdit.Wrap
+
+            readonly property string searchTerms: "weighted searches mix"
+            readonly property bool applies: searchTypeCombo.applies && (searchTypeCombo.type === "weighted" || settings.searching)
+
+            Kirigami.FormData.label: i18n("Weighted searches:")
+            Layout.fillWidth: true
+            enabled: searchTypeCombo.type === "weighted"
+            placeholderText: "70|landscape\n30|space"
         }
 
         QtControls2.Label {
+            readonly property bool applies: searchTypeCombo.applies && searchTypeCombo.type === "weighted"
+
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: browseModeCombo.currentValue === "search" && settings.searchValidator.statusText !== ""
+            text: i18n("One per line: weight|search. 70 and 30 show about 70% and 30%. Starting a search from the panel switches back to one search.")
+        }
+
+        QtControls2.Button {
+            readonly property bool applies: browseModeCombo.currentValue === "search"
+            Kirigami.FormData.label: i18n("Test search:")
+            text: settings.searchValidator.checking ? i18n("Testing…") : i18n("Test search")
+            enabled: !settings.searchValidator.checking
+            onClicked: settings.searchValidator.testSearch()
+        }
+
+        QtControls2.Label {
+            readonly property bool applies: browseModeCombo.currentValue === "search" && settings.searchValidator.statusText !== ""
+            Kirigami.FormData.label: " "
+            Layout.fillWidth: true
+            Layout.preferredWidth: settings.helpTextWidth
+            wrapMode: Text.WordWrap
+            opacity: 0.7
             text: settings.searchValidator.statusText
         }
 
         QtControls2.CheckBox {
             id: wallpaperOfDayCheck
+            readonly property string searchTerms: "toplist daily wotd"
+            readonly property bool applies: browseModeCombo.currentValue === "search"
 
             Kirigami.FormData.label: i18n("Wallpaper of the day:")
             text: i18n("Use today's Wallhaven toplist (overrides sorting)")
-            visible: browseModeCombo.currentValue === "search" && settings.fieldVisible(["toplist", "daily", "wotd"])
         }
 
         QtControls2.SpinBox {
             id: favoritesRefreshSpin
+            readonly property string searchTerms: "favorites refresh"
+            readonly property bool applies: browseModeCombo.currentValue === "favorites"
 
             Kirigami.FormData.label: i18n("Favorites refresh (min):")
             from: 0
             to: 1440
-            visible: browseModeCombo.currentValue === "favorites" && settings.fieldVisible(["favorites", "refresh"])
         }
 
         QtControls2.TextField {
             id: collectionUserField
+            readonly property string searchTerms: "collection user favorites"
+            readonly property bool applies: browseModeCombo.currentValue === "collection" || browseModeCombo.currentValue === "favorites"
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Collection user:")
             placeholderText: i18n("Username for collection/favorites override")
-            visible: browseModeCombo.currentValue !== "search" && browseModeCombo.currentValue !== "playlist" && browseModeCombo.currentValue !== "similar"
-                && settings.rowVisible(["collection", "user", "favorites"])
         }
 
         QtControls2.TextField {
             id: collectionIdField
+            readonly property string searchTerms: "collection id"
+            readonly property bool applies: browseModeCombo.currentValue === "collection"
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Collection ID:")
-            visible: browseModeCombo.currentValue === "collection" && settings.rowVisible(["collection", "id"])
         }
 
         QtControls2.TextField {
             id: collectionUrlField
+            readonly property string searchTerms: "collection url share"
+            readonly property bool applies: browseModeCombo.currentValue === "collection"
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Collection URL:")
             placeholderText: i18n("https://wallhaven.cc/collections/user/12345")
-            visible: browseModeCombo.currentValue === "collection" && settings.rowVisible(["collection", "url", "share"])
             text: settings.collectionUrlFieldText
             onTextChanged: settings.collectionUrlFieldText = text
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "collection url share"
+            readonly property bool applies: browseModeCombo.currentValue === "collection"
             Kirigami.FormData.label: i18n("Apply URL:")
             text: i18n("Parse collection URL")
-            visible: browseModeCombo.currentValue === "collection" && settings.rowVisible(["collection", "url", "share"])
             enabled: collectionUrlField.text.trim() !== ""
             onClicked: settings.collectionsLoader.applyShareUrl(collectionUrlField.text.trim())
         }
 
         QtControls2.Button {
             id: loadCollectionsButton
+            readonly property string searchTerms: "collection load browse"
+            readonly property bool applies: browseModeCombo.currentValue === "collection"
 
             Kirigami.FormData.label: i18n("Collections:")
             text: settings.collectionsLoader.loading ? i18n("Loading…") : i18n("Load collections")
-            visible: browseModeCombo.currentValue === "collection" && settings.rowVisible(["collection", "load", "browse"])
             enabled: !settings.collectionsLoader.loading
                 && (settings.effectiveApiKey !== "" || collectionUserField.text.trim() !== "")
             onClicked: settings.collectionsLoader.refresh()
@@ -240,12 +387,12 @@ QtControls2.ScrollView {
 
         QtControls2.TextField {
             id: collectionFilterField
+            readonly property string searchTerms: "collection filter search find"
+            readonly property bool applies: browseModeCombo.currentValue === "collection" && settings.collectionsLoader.allEntries.length > 0
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Filter collections:")
             placeholderText: i18n("Filter by name, id, or username")
-            visible: browseModeCombo.currentValue === "collection" && settings.collectionsLoader.allEntries.length > 0
-                && settings.rowVisible(["collection", "filter", "search", "find"])
             onTextChanged: {
                 settings.collectionSearchQuery = text.trim();
                 settings.collectionsLoader.applyFilter();
@@ -253,54 +400,57 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "collection"
+            readonly property bool applies: browseModeCombo.currentValue === "collection"
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: browseModeCombo.currentValue === "collection" && settings.rowVisible(["collection"])
             text: i18n("With an API key, loads your collections. Or enter a username / paste a collection URL to browse public collections, then filter by name.")
         }
 
         QtControls2.ComboBox {
             id: collectionPickerCombo
+            readonly property string searchTerms: "collection pick"
+            readonly property bool applies: browseModeCombo.currentValue === "collection" && settings.collectionsLoader.entries.length > 0
 
             Kirigami.FormData.label: i18n("Pick collection:")
             textRole: "display"
-            visible: browseModeCombo.currentValue === "collection" && settings.collectionsLoader.entries.length > 0
-                && settings.rowVisible(["collection", "pick"])
             model: settings.collectionsLoader.entries
             onActivated: settings.collectionsLoader.applySelection(currentIndex)
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "collection"
+            readonly property bool applies: browseModeCombo.currentValue === "collection" && settings.collectionsLoader.errorText !== ""
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: browseModeCombo.currentValue === "collection" && settings.collectionsLoader.errorText !== ""
-                && settings.rowVisible(["collection"])
             text: settings.collectionsLoader.errorText
         }
 
         QtControls2.CheckBox {
             id: collectionRotationCheck
+            readonly property string searchTerms: "collection rotate"
+            readonly property bool applies: browseModeCombo.currentValue === "collection"
 
             Kirigami.FormData.label: i18n("Rotate collections:")
             text: i18n("Cycle through multiple collections on each advance")
-            visible: browseModeCombo.currentValue === "collection" && settings.rowVisible(["collection", "rotate"])
         }
 
         QtControls2.TextArea {
             id: collectionRotationField
+            readonly property string searchTerms: "collection rotate list"
+            readonly property bool applies: browseModeCombo.currentValue === "collection" && (collectionRotationCheck.checked || settings.searching)
             Layout.maximumWidth: settings.helpTextWidth
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: TextEdit.Wrap
 
             Kirigami.FormData.label: i18n("Collection list:")
             placeholderText: i18n("username/id per line (optional # label)")
-            visible: browseModeCombo.currentValue === "collection" && settings.rowVisible(["collection", "rotate", "list"])
             enabled: collectionRotationCheck.checked
             text: settings.collectionRotationText()
             Binding on text {
@@ -312,73 +462,82 @@ QtControls2.ScrollView {
 
         QtControls2.TextField {
             id: localFolderField
+            readonly property string searchTerms: "local folder path"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Layout.maximumWidth: settings.helpTextWidth
             Kirigami.FormData.label: i18n("Local folder:")
             placeholderText: i18n("/home/you/Pictures/Wallpapers")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "folder", "path"])
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "local folder path browse"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Kirigami.FormData.label: " "
             text: i18n("Browse…")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "folder", "path", "browse"])
             onClicked: settings.localFolderDialog.open()
         }
 
         QtControls2.Label {
+            readonly property string searchTerms: "local folder"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "folder"])
             text: i18n("Cycles JPG/PNG/WebP files under this folder (home directory only). No Wallhaven network requests.")
         }
 
         QtControls2.SpinBox {
             id: localFolderDepthSpin
+            readonly property string searchTerms: "local folder depth"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Kirigami.FormData.label: i18n("Folder depth:")
             from: 0
             to: 8
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "folder", "depth"])
         }
 
         QtControls2.TextField {
             id: localFolderExcludeField
+            readonly property string searchTerms: "local folder exclude"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Layout.maximumWidth: settings.helpTextWidth
             Kirigami.FormData.label: i18n("Exclude paths:")
             placeholderText: i18n("thumbnails, .git, Screenshots")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "folder", "exclude"])
         }
 
         QtControls2.TextField {
             id: localPlaylistNameField
+            readonly property string searchTerms: "local playlist folder"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Layout.maximumWidth: settings.helpTextWidth
             Kirigami.FormData.label: i18n("Save playlist as:")
             placeholderText: i18n("Desktop Art")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "playlist", "folder"])
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "local playlist folder"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Kirigami.FormData.label: " "
             text: i18n("Save local playlist")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "playlist", "folder"])
             enabled: localPlaylistNameField.text.trim() !== "" && localFolderField.text.trim() !== ""
             onClicked: settings.saveCurrentLocalPlaylist()
         }
 
         QtControls2.ComboBox {
             id: localPlaylistCombo
+            readonly property string searchTerms: "local playlist folder"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Kirigami.FormData.label: i18n("Local playlists:")
             textRole: "name"
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "playlist", "folder"])
             model: settings.currentLocalPlaylists()
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "local playlist folder"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Kirigami.FormData.label: " "
             text: i18n("Apply local playlist")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "playlist", "folder"])
             enabled: localPlaylistCombo.currentIndex >= 0
             onClicked: {
                 var entries = settings.currentLocalPlaylists();
@@ -397,9 +556,10 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "local playlist folder"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
             Kirigami.FormData.label: " "
             text: i18n("Delete local playlist")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "playlist", "folder"])
             enabled: localPlaylistCombo.currentIndex >= 0
             onClicked: {
                 var entries = settings.currentLocalPlaylists().slice();
@@ -416,9 +576,10 @@ QtControls2.ScrollView {
 
         QtControls2.ComboBox {
             id: localSortingsCombo
+            readonly property string searchTerms: "local sorting"
+            readonly property bool applies: browseModeCombo.currentValue === "local"
 
             Kirigami.FormData.label: i18n("Local sorting:")
-            visible: browseModeCombo.currentValue === "local" && settings.rowVisible(["local", "sorting"])
             textRole: "label"
             valueRole: "value"
             model: [{
@@ -436,16 +597,15 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Sorting")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.ComboBox {
             id: sortingsCombo
+            readonly property bool applies: browseModeCombo.currentValue === "search"
 
             Kirigami.FormData.label: i18n("API sorting:")
             textRole: "label"
             valueRole: "value"
-            visible: !settings.uiSimple && browseModeCombo.currentValue === "search"
             model: [{
                 "label": i18n("Random"),
                 "value": "random"
@@ -469,11 +629,11 @@ QtControls2.ScrollView {
 
         QtControls2.ComboBox {
             id: topRangeCombo
+            readonly property bool applies: browseModeCombo.currentValue === "search" && sortingsCombo.currentValue === "toplist"
 
             Kirigami.FormData.label: i18n("Toplist range:")
             textRole: "label"
             valueRole: "value"
-            visible: browseModeCombo.currentValue === "search" && !settings.uiSimple && sortingsCombo.currentValue === "toplist"
             model: [{
                 "label": "1d",
                 "value": "1d"
@@ -494,11 +654,11 @@ QtControls2.ScrollView {
 
         QtControls2.ComboBox {
             id: orderCombo
+            readonly property bool applies: browseModeCombo.currentValue === "search"
 
             Kirigami.FormData.label: i18n("API order:")
             textRole: "label"
             valueRole: "value"
-            visible: !settings.uiSimple && browseModeCombo.currentValue === "search"
             model: [{
                 "label": i18n("Descending"),
                 "value": "desc"
@@ -511,23 +671,22 @@ QtControls2.ScrollView {
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Saved searches & presets")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
         }
 
         QtControls2.TextField {
             id: savedSearchNameField
+            readonly property string searchTerms: "saved search history"
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Saved search:")
-            visible: settings.rowVisible(["saved", "search", "history"])
             placeholderText: i18n("Name for current search")
             text: settings.savedSearchNameFieldText
             onTextChanged: settings.savedSearchNameFieldText = text
         }
 
         QtControls2.Button {
+            readonly property string searchTerms: "saved search"
             Kirigami.FormData.label: " "
-            visible: settings.rowVisible(["saved", "search"])
             text: i18n("Save current search")
             enabled: settings.liveWallpaper !== null
             onClicked: {
@@ -536,28 +695,37 @@ QtControls2.ScrollView {
             }
         }
 
+        QtControls2.Label {
+            Kirigami.FormData.label: " "
+            Layout.fillWidth: true
+            Layout.preferredWidth: settings.helpTextWidth
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: i18n("A saved search keeps the search text and purity. Use it from the panel widget.")
+        }
+
         QtControls2.TextField {
             id: presetNameField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Preset name:")
             placeholderText: i18n("e.g. Anime night")
-            visible: settings.searchFilters
         }
 
         QtControls2.ComboBox {
             id: presetCombo
+            readonly property bool applies: settings.searchFilters
 
             Kirigami.FormData.label: i18n("Saved presets:")
             textRole: "name"
-            visible: settings.searchFilters
             model: settings.currentPresets()
         }
 
         QtControls2.Button {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Save preset:")
-            text: i18n("Save current search")
-            visible: settings.searchFilters
+            text: i18n("Save as preset")
             onClicked: {
                 var name = presetNameField.text.trim();
                 if (!name)
@@ -591,18 +759,29 @@ QtControls2.ScrollView {
             }
         }
 
+        QtControls2.Label {
+            readonly property bool applies: settings.searchFilters
+
+            Kirigami.FormData.label: " "
+            Layout.fillWidth: true
+            Layout.preferredWidth: settings.helpTextWidth
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: i18n("A preset also keeps categories, sorting, resolution and other filters. Use it here or share it.")
+        }
+
         QtControls2.Button {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Apply preset:")
             text: i18n("Apply selected preset")
-            visible: settings.searchFilters
             enabled: presetCombo.currentIndex >= 0
             onClicked: settings.applySearchPreset(settings.currentPresets()[presetCombo.currentIndex])
         }
 
         QtControls2.Button {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Delete preset:")
             text: i18n("Delete selected preset")
-            visible: settings.searchFilters
             enabled: presetCombo.currentIndex >= 0
             onClicked: {
                 var presets = settings.currentPresets().slice();
@@ -613,75 +792,75 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Button {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Share preset:")
             text: i18n("Copy preset share URL")
-            visible: settings.searchFilters
             enabled: presetCombo.currentIndex >= 0
             onClicked: settings.shareSelectedPresetUrl()
         }
 
         QtControls2.TextField {
             id: presetUrlField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Preset URL:")
             placeholderText: i18n("wallhaven://preset/… or https://…/preset.json")
-            visible: settings.searchFilters
         }
 
         QtControls2.Button {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Import URL:")
             text: i18n("Import preset from URL")
-            visible: settings.searchFilters
             enabled: presetUrlField.text.trim() !== "" && settings.liveWallpaper !== null
             onClicked: settings.importPresetFromUrlField()
         }
 
         QtControls2.Label {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: settings.searchFilters
             text: i18n("Accepts wallhaven:// share links or raw JSON from https (GitHub raw, gist, pastebin, etc.).")
         }
 
         QtControls2.Button {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Import curated:")
             text: i18n("Import curated presets")
-            visible: settings.searchFilters
             onClicked: settings.importCuratedPresets()
         }
 
         QtControls2.Button {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Import community:")
             text: i18n("Import community presets")
-            visible: settings.searchFilters
             onClicked: settings.importCommunityPresets()
         }
 
         QtControls2.Label {
+            readonly property bool applies: settings.searchFilters
             Kirigami.FormData.label: i18n("Preset browser:")
-            visible: settings.searchFilters
             text: i18n("Bundled packs (one-click import):")
         }
 
         QtControls2.TextField {
             id: presetBrowserFilterField
+            readonly property bool applies: settings.searchFilters
             Layout.maximumWidth: settings.helpTextWidth
             Kirigami.FormData.label: i18n("Find preset:")
             placeholderText: i18n("name or search words")
-            visible: settings.searchFilters
             text: settings.presetBrowserFilter
             onTextChanged: settings.presetBrowserFilter = text
         }
 
         Flow {
+            readonly property bool applies: settings.searchFilters
             Layout.preferredWidth: settings.helpTextWidth
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
-            visible: settings.searchFilters
             spacing: Kirigami.Units.smallSpacing
 
             Repeater {
@@ -747,110 +926,28 @@ QtControls2.ScrollView {
         }
 
         QtControls2.Label {
+            readonly property bool applies: settings.searchFilters && settings.importExportStatus.text !== ""
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: settings.searchFilters && settings.importExportStatus.text !== ""
             text: settings.importExportStatus.text
         }
 
         Kirigami.Separator {
             Kirigami.FormData.label: i18n("Automatic search changes")
             Kirigami.FormData.isSection: true
-            visible: settings.settingsFilter === ""
-        }
-
-        QtControls2.Label {
-            Layout.fillWidth: true
-            Layout.preferredWidth: settings.helpTextWidth
-            wrapMode: Text.WordWrap
-            opacity: 0.7
-            text: i18n("Time-of-day searches apply in Search mode only (6am–8pm day, otherwise night).")
-        }
-
-        QtControls2.CheckBox {
-            id: timeOfDayCheck
-
-            Kirigami.FormData.label: i18n("Time of day:")
-            visible: settings.advancedVisible(["time", "day"])
-            text: i18n("Use separate day/night searches")
-        }
-
-        QtControls2.TextField {
-            id: daySearchField
-            Layout.maximumWidth: settings.helpTextWidth
-
-            Kirigami.FormData.label: i18n("Day search:")
-            visible: settings.advancedVisible(["day", "search"])
-            placeholderText: i18n("6am–8pm")
-            enabled: timeOfDayCheck.checked
-        }
-
-        QtControls2.TextField {
-            id: nightSearchField
-            Layout.maximumWidth: settings.helpTextWidth
-
-            Kirigami.FormData.label: i18n("Night search:")
-            visible: settings.advancedVisible(["night", "search"])
-            placeholderText: i18n("8pm–6am")
-            enabled: timeOfDayCheck.checked
-        }
-
-        QtControls2.Label {
-            Layout.fillWidth: true
-            Layout.preferredWidth: settings.helpTextWidth
-            wrapMode: Text.WordWrap
-            opacity: 0.7
-            text: i18n("Weekday/weekend searches apply in Search mode when time-of-day is disabled.")
-        }
-
-        QtControls2.CheckBox {
-            id: scheduleCheck
-
-            Kirigami.FormData.label: i18n("Week schedule:")
-            visible: settings.advancedVisible(["week", "schedule"])
-            text: i18n("Use separate weekday/weekend searches")
-            enabled: !timeOfDayCheck.checked
-        }
-
-        QtControls2.TextField {
-            id: weekdaySearchField
-            Layout.maximumWidth: settings.helpTextWidth
-
-            Kirigami.FormData.label: i18n("Weekday search:")
-            visible: settings.advancedVisible(["weekday", "search"])
-            placeholderText: i18n("Mon–Fri")
-            enabled: scheduleCheck.checked && !timeOfDayCheck.checked
-        }
-
-        QtControls2.TextField {
-            id: weekendSearchField
-            Layout.maximumWidth: settings.helpTextWidth
-
-            Kirigami.FormData.label: i18n("Weekend search:")
-            visible: settings.advancedVisible(["weekend", "search"])
-            placeholderText: i18n("Sat–Sun")
-            enabled: scheduleCheck.checked && !timeOfDayCheck.checked
-        }
-
-        QtControls2.Label {
-            Layout.fillWidth: true
-            Layout.preferredWidth: settings.helpTextWidth
-            wrapMode: Text.WordWrap
-            opacity: 0.7
-            text: i18n("Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once.")
         }
 
         QtControls2.TextArea {
             id: timeCapsuleField
+            readonly property string searchTerms: "time capsules"
             Layout.maximumWidth: settings.helpTextWidth
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: TextEdit.Wrap
 
             Kirigami.FormData.label: i18n("Time capsules:")
-            visible: settings.advancedVisible(["time", "capsules"])
             placeholderText: i18n("12-25|christmas snow|Holiday surprise — 2026-09-01|back to school city")
             text: settings.timeCapsuleText()
             Binding on text {
@@ -860,63 +957,41 @@ QtControls2.ScrollView {
             onEditingFinished: settings.persistTimeCapsules(text)
         }
 
-        QtControls2.CheckBox {
-            id: weightedSearchesCheck
-
-            Kirigami.FormData.label: i18n("Weighted searches:")
-            visible: settings.advancedVisible(["weighted", "searches", "mix"])
-            enabled: !timeOfDayCheck.checked && !scheduleCheck.checked
-            text: i18n("Mix several searches instead of using one")
-        }
-
-        QtControls2.TextArea {
-            id: weightedSearchesField
-            Layout.maximumWidth: settings.helpTextWidth
-            Layout.preferredWidth: settings.helpTextWidth
-            wrapMode: TextEdit.Wrap
-
-            Kirigami.FormData.label: " "
-            Layout.fillWidth: true
-            visible: weightedSearchesCheck.checked && settings.advancedVisible(["weighted", "searches", "mix"])
-            enabled: weightedSearchesCheck.enabled
-            placeholderText: "70|landscape\n30|space"
-        }
-
         QtControls2.Label {
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: weightedSearchesField.visible
-            text: i18n("One per line: weight|search. 70 and 30 show about 70% and 30%. Search mode only; day/night and weekday searches take priority, and starting a search from the panel turns this off.")
+            text: i18n("Auto-switch the search on a specific date. One per line: date|search query|optional label. MM-DD repeats every year (birthdays, holidays); YYYY-MM-DD fires once.")
         }
 
         QtControls2.CheckBox {
             id: weatherReactiveCheck
+            readonly property string searchTerms: "weather reactive search"
 
             Kirigami.FormData.label: i18n("Weather-reactive search:")
-            visible: settings.advancedVisible(["weather", "reactive", "search"])
             text: i18n("Bias search toward rain/snow/storm tags matching local weather")
         }
 
         QtControls2.TextField {
             id: weatherLocationField
+            readonly property string searchTerms: "weather location"
+            readonly property bool applies: (weatherReactiveCheck.checked || settings.searching)
             Layout.maximumWidth: settings.helpTextWidth
 
             Kirigami.FormData.label: i18n("Weather location:")
-            visible: settings.advancedVisible(["weather", "location"])
             placeholderText: i18n("City name, or \"lat,lon\"")
             enabled: weatherReactiveCheck.checked
         }
 
         QtControls2.Label {
+            readonly property bool applies: weatherReactiveCheck.checked
             Kirigami.FormData.label: " "
             Layout.fillWidth: true
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            visible: weatherReactiveCheck.checked
             text: i18n("Uses the free Open-Meteo API (no key required); location is geocoded once and cached.")
         }
     }

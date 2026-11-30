@@ -21,6 +21,7 @@ ColumnLayout {
     // reading another tab directly while both load is a binding loop.
     property string browseModeSelected: ""
     property bool offlineOnlySelected: false
+    property bool dayAwareOfflineSelected: false
     readonly property var searchTextField: wallpapersTab.searchTextField
     property alias apiKeyValidator: apiKeyValidator
     property alias bugReportExportDialog: bugReportExportDialog
@@ -131,9 +132,9 @@ ColumnLayout {
     property alias cfg_AttributionCorner: slideshowTab.cfg_AttributionCorner
     property alias cfg_AttributionAutoHideSec: slideshowTab.cfg_AttributionAutoHideSec
     property alias cfg_AttributionFontScale: slideshowTab.cfg_AttributionFontScale
-    property alias cfg_RequestTimeoutSec: storageTab.cfg_RequestTimeoutSec
-    property alias cfg_RetryDelaySec: storageTab.cfg_RetryDelaySec
-    property alias cfg_RetryAttempts: storageTab.cfg_RetryAttempts
+    property alias cfg_RequestTimeoutSec: maintenanceTab.cfg_RequestTimeoutSec
+    property alias cfg_RetryDelaySec: maintenanceTab.cfg_RetryDelaySec
+    property alias cfg_RetryAttempts: maintenanceTab.cfg_RetryAttempts
     property alias cfg_NotifyOnRefresh: desktopTab.cfg_NotifyOnRefresh
     property alias cfg_NotifyOnError: desktopTab.cfg_NotifyOnError
     property alias cfg_NotifyWithActions: desktopTab.cfg_NotifyWithActions
@@ -152,8 +153,7 @@ ColumnLayout {
     property alias cfg_IdlePauseMinutes: slideshowTab.cfg_IdlePauseMinutes
     property alias cfg_SyncProfilesEnabled: desktopTab.cfg_SyncProfilesEnabled
     property string cfg_SyncProfilesJson
-    property alias cfg_PanelBlurStrength: desktopTab.cfg_PanelBlurStrength
-    property alias cfg_SettingsFilterHint: settingsSearchField.text
+    property alias cfg_PanelBlurStrength: maintenanceTab.cfg_PanelBlurStrength
     property string cfg_WallpaperHistoryJson
     property string cfg_TagBlocklistJson
     property string cfg_TagFavoritesJson
@@ -189,7 +189,7 @@ ColumnLayout {
     property alias cfg_WeightedSearches: wallpapersTab.cfg_WeightedSearches
     property alias cfg_SyncAdvanceEnabled: desktopTab.cfg_SyncAdvanceEnabled
     property alias cfg_SyncAdvanceGroup: desktopTab.cfg_SyncAdvanceGroup
-    property alias cfg_VarietyMetadataEnabled: desktopTab.cfg_VarietyMetadataEnabled
+    property alias cfg_VarietyMetadataEnabled: maintenanceTab.cfg_VarietyMetadataEnabled
     property alias cfg_TimeOfDayEnabled: wallpapersTab.cfg_TimeOfDayEnabled
     property alias cfg_DaySearch: wallpapersTab.cfg_DaySearch
     property alias cfg_NightSearch: wallpapersTab.cfg_NightSearch
@@ -198,12 +198,12 @@ ColumnLayout {
     property alias cfg_WeekendSearch: wallpapersTab.cfg_WeekendSearch
     property alias cfg_CollectionRotationEnabled: wallpapersTab.cfg_CollectionRotationEnabled
     property alias cfg_SyncLockScreen: desktopTab.cfg_SyncLockScreen
-    property alias cfg_PanelTintEnabled: desktopTab.cfg_PanelTintEnabled
+    property alias cfg_PanelTintEnabled: maintenanceTab.cfg_PanelTintEnabled
     property alias cfg_ParallaxEnabled: slideshowTab.cfg_ParallaxEnabled
     property alias cfg_ParallaxStrength: slideshowTab.cfg_ParallaxStrength
-    property alias cfg_VarietyFolderPath: desktopTab.cfg_VarietyFolderPath
-    property alias cfg_VarietySymlinkEnabled: desktopTab.cfg_VarietySymlinkEnabled
-    property alias cfg_VarietyWatchEnabled: desktopTab.cfg_VarietyWatchEnabled
+    property alias cfg_VarietyFolderPath: maintenanceTab.cfg_VarietyFolderPath
+    property alias cfg_VarietySymlinkEnabled: maintenanceTab.cfg_VarietySymlinkEnabled
+    property alias cfg_VarietyWatchEnabled: maintenanceTab.cfg_VarietyWatchEnabled
     property alias cfg_SetupWizardCompleted: setupWizardCompletedFlag.value
     property alias cfg_WallpaperOfDayEnabled: wallpapersTab.cfg_WallpaperOfDayEnabled
     property alias cfg_FavoritesRefreshMin: wallpapersTab.cfg_FavoritesRefreshMin
@@ -224,29 +224,38 @@ ColumnLayout {
     property string settingsFilter: ""
     // Categories/purity/resolution filters only apply to Search browse mode.
     readonly property bool searchFilters: !root.uiSimple && wallpapersTab.browseModeCombo.currentValue === "search"
-    readonly property var settingsFilterKeywords: [
-        "search", "filter", "settings", "source", "tags", "query", "cache", "variety",
-        "dbus", "slideshow", "blocklist", "preset", "history", "sync", "shortcut",
-        "debug", "import", "export", "favorites", "collection", "interval", "transition",
-        "attribution", "ken", "parallax", "panel", "battery", "offline", "kwallet",
-        "toplist", "wotd", "refresh", "playback", "advanced", "similar", "quality",
-        "music", "weather", "achievement", "streak", "milestone", "theme", "capsule",
-        "swipe", "like", "dislike", "idle", "upscaler", "original", "blur", "profile",
-        "laptop", "metered", "seen", "duplicate", "info", "bug", "github", "http",
-        "playlist", "pinned", "health", "rate", "limit", "kwallet", "wallet", "secret",
-        "details", "collection", "url", "simple", "advanced", "local", "folder", "motion",
-        "accessibility", "scrub", "schema", "depth", "exclude", "day", "night", "gallery",
-        "compact", "pin", "unpin", "playlist", "tag", "desktop", "profile", "filter",
+    // Shows options whose parent option is off (greyed out), so they can be found.
+    readonly property bool searching: !root.uiSimple && settingsFilter !== ""
+    property bool showAdvancedOptions: false
+    property alias currentTab: tabBar.currentIndex
+    property alias searchText: settingsSearchField.text
+    readonly property bool advancedShown: showAdvancedOptions || searching
+    readonly property var tabSearches: [
+        wallpapersSearch, filtersSearch, slideshowSearch, desktopSearch, storageSearch, maintenanceSearch
     ]
-
-    function rowVisible(keywords) {
-        return fieldVisible(keywords);
+    readonly property int searchMatches: {
+        var sum = 0;
+        for (var i = 0; i < tabSearches.length; i++)
+            sum += tabSearches[i].matches;
+        return sum;
     }
 
-    function advancedVisible(keywords) {
-        return !root.uiSimple && rowVisible(keywords);
+    function tabTitle(name, index) {
+        return root.searching ? name + " (" + tabSearches[index].matches + ")" : name;
     }
 
+    // While searching, open the first tab with results if this one has none.
+    function showMatchingTab() {
+        if (!root.searching || tabSearches[tabBar.currentIndex].matches > 0)
+            return ;
+
+        for (var i = 0; i < tabSearches.length; i++) {
+            if (tabSearches[i].matches > 0) {
+                tabBar.currentIndex = i;
+                return ;
+            }
+        }
+    }
 
     property bool showSetupWizard: wallpaperConfiguration && !wallpaperConfiguration.SetupWizardCompleted
     property bool dbusPollCompleted: false
@@ -277,31 +286,6 @@ ColumnLayout {
         settingsClipboardHelper.text = text;
         settingsClipboardHelper.selectAll();
         settingsClipboardHelper.copy();
-    }
-
-    function fieldVisible(keywords) {
-        if (!settingsFilter || !keywords || !keywords.length)
-            return true;
-
-        var needle = settingsFilter.toLowerCase();
-        for (var i = 0; i < keywords.length; i++) {
-            if (String(keywords[i]).toLowerCase().indexOf(needle) >= 0)
-                return true;
-
-        }
-        return false;
-    }
-
-    function settingsFilterMatchesAny() {
-        if (!settingsFilter)
-            return true;
-
-        var needle = settingsFilter.toLowerCase();
-        for (var i = 0; i < settingsFilterKeywords.length; i++) {
-            if (String(settingsFilterKeywords[i]).toLowerCase().indexOf(needle) >= 0)
-                return true;
-        }
-        return false;
     }
 
     function importBundledPresets(presets, emptyMessage, successMessage) {
@@ -679,6 +663,12 @@ ColumnLayout {
         value: storageTab.cfg_OfflineOnlyMode
     }
 
+    Binding {
+        target: root
+        property: "dayAwareOfflineSelected"
+        value: storageTab.cfg_SmartOfflineEnabled && storageTab.cfg_SmartOfflineDayAware
+    }
+
     QtObject {
         id: setupWizardCompletedFlag
 
@@ -800,7 +790,6 @@ ColumnLayout {
 
             QtControls2.Label {
                 Kirigami.FormData.label: i18n("Getting started:")
-                    visible: rowVisible(["getting", "started"])
                 Layout.fillWidth: true
                 Layout.preferredWidth: root.helpTextWidth
                 wrapMode: Text.WordWrap
@@ -812,7 +801,6 @@ ColumnLayout {
                 Layout.maximumWidth: root.helpTextWidth
 
                 Kirigami.FormData.label: i18n("API key:")
-                    visible: rowVisible(["api", "key"])
                 Layout.fillWidth: true
                 placeholderText: i18n("API key (optional)")
                 echoMode: TextInput.Password
@@ -825,7 +813,6 @@ ColumnLayout {
                 Layout.maximumWidth: root.helpTextWidth
 
                 Kirigami.FormData.label: i18n("Search:")
-                    visible: rowVisible(["search"])
                 Layout.fillWidth: true
                 placeholderText: i18n("Search tags, e.g. nature landscape")
                 text: wallpapersTab.searchTextField.text
@@ -836,7 +823,6 @@ ColumnLayout {
                 id: wizardIntervalSpin
 
                 Kirigami.FormData.label: i18n("Slideshow interval (min):")
-                    visible: rowVisible(["slideshow", "interval", "min"])
                 from: 0
                 to: slideshowTab.intervalSpin.to
                 // Mirror only; write back on user edits. The old 30-min fallback and
@@ -847,14 +833,12 @@ ColumnLayout {
 
             QtControls2.Button {
                 Kirigami.FormData.label: i18n("Presets:")
-                    visible: rowVisible(["presets"])
                 text: i18n("Import curated presets")
                 onClicked: root.importCuratedPresets()
             }
 
             QtControls2.Label {
                 Kirigami.FormData.label: i18n("Setup status:")
-                    visible: rowVisible(["setup", "status"])
                 Layout.fillWidth: true
                 Layout.preferredWidth: root.helpTextWidth
                 wrapMode: Text.WordWrap
@@ -1243,7 +1227,7 @@ ColumnLayout {
 
             Layout.fillWidth: true
             visible: !root.uiSimple
-            placeholderText: i18n("Filter settings…")
+            placeholderText: i18n("Search all settings…")
             onTextChanged: root.settingsFilter = text.trim()
         }
 
@@ -1258,8 +1242,8 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         opacity: 0.65
-        visible: !root.uiSimple && root.settingsFilter !== "" && !root.settingsFilterMatchesAny()
-        text: i18n("No settings match %1. Try another tab or clear the filter.", root.settingsFilter)
+        visible: root.searching && root.searchMatches === 0
+        text: i18n("No settings match “%1”. Some only appear for a certain browse mode.", root.settingsFilter)
     }
 
     // Essentials: the handful of options most people change. Every control mirrors
@@ -1289,8 +1273,19 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: wallpapersTab.browseModeCombo.currentValue === "search"
             placeholderText: i18n("Search tags, e.g. nature landscape")
+            enabled: wallpapersTab.searchTextField.usedBySearch
             text: wallpapersTab.searchTextField.text
             onTextEdited: wallpapersTab.searchTextField.text = text
+        }
+
+        QtControls2.Label {
+            Kirigami.FormData.label: " "
+            Layout.fillWidth: true
+            Layout.preferredWidth: root.helpTextWidth
+            visible: wallpapersTab.browseModeCombo.currentValue === "search" && !wallpapersTab.searchTextField.usedBySearch
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: i18n("Another search type is in use: %1. Change it under All settings → Wallpapers.", wallpapersTab.searchTypeName)
         }
 
         QtControls2.Label {
@@ -1477,32 +1472,32 @@ ColumnLayout {
 
             QtControls2.TabButton {
                 width: implicitWidth
-                text: i18n("Wallpapers")
+                text: root.tabTitle(i18n("Wallpapers"), 0)
             }
 
             QtControls2.TabButton {
                 width: implicitWidth
-                text: i18n("Filters")
+                text: root.tabTitle(i18n("Filters"), 1)
             }
 
             QtControls2.TabButton {
                 width: implicitWidth
-                text: i18n("Slideshow")
+                text: root.tabTitle(i18n("Slideshow"), 2)
             }
 
             QtControls2.TabButton {
                 width: implicitWidth
-                text: i18n("Desktop")
+                text: root.tabTitle(i18n("Desktop"), 3)
             }
 
             QtControls2.TabButton {
                 width: implicitWidth
-                text: i18n("Storage")
+                text: root.tabTitle(i18n("Storage"), 4)
             }
 
             QtControls2.TabButton {
                 width: implicitWidth
-                text: i18n("Maintenance")
+                text: root.tabTitle(i18n("Maintenance"), 5)
             }
         }
 
@@ -1554,6 +1549,54 @@ ColumnLayout {
             settings: root
         }
 
+    }
+
+    SettingsSearch {
+        id: wallpapersSearch
+
+        form: wallpapersTab.sourceForm
+        query: root.searching ? root.settingsFilter : ""
+        onMatchesChanged: Qt.callLater(root.showMatchingTab)
+    }
+
+    SettingsSearch {
+        id: filtersSearch
+
+        form: filtersTab.filtersForm
+        query: root.searching ? root.settingsFilter : ""
+        onMatchesChanged: Qt.callLater(root.showMatchingTab)
+    }
+
+    SettingsSearch {
+        id: slideshowSearch
+
+        form: slideshowTab.slideshowForm
+        query: root.searching ? root.settingsFilter : ""
+        onMatchesChanged: Qt.callLater(root.showMatchingTab)
+    }
+
+    SettingsSearch {
+        id: desktopSearch
+
+        form: desktopTab.desktopForm
+        query: root.searching ? root.settingsFilter : ""
+        onMatchesChanged: Qt.callLater(root.showMatchingTab)
+    }
+
+    SettingsSearch {
+        id: storageSearch
+
+        form: storageTab.storageForm
+        query: root.searching ? root.settingsFilter : ""
+        onMatchesChanged: Qt.callLater(root.showMatchingTab)
+    }
+
+    SettingsSearch {
+        id: maintenanceSearch
+
+        form: maintenanceTab.maintenanceForm
+        query: root.searching ? root.settingsFilter : ""
+        onMatchesChanged: Qt.callLater(root.showMatchingTab)
     }
 
     FolderDialog {
