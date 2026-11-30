@@ -126,8 +126,7 @@ Item {
                 host.snapshotSettingsForUndo();
                 host.configuration.BrowseMode = "search";
                 host.configuration.SearchText = cmd.query;
-                // An explicit search would otherwise be ignored.
-                host.configuration.WeightedSearchesEnabled = false;
+                Wallhaven.applySearchType(host.configuration, "single");
                 host.configuration.WallpaperOfDayEnabled = false;
                 host.recordSearchHistory(cmd.query);
                 host.scheduleConfigWrite();

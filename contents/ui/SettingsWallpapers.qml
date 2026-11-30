@@ -55,7 +55,6 @@ QtControls2.ScrollView {
     property alias sourceForm: sourceForm
     property alias searchTypeCombo: searchTypeCombo
     readonly property string searchTypeName: searchTypeCombo.currentText
-    property alias timeOfDayCheck: timeOfDayCheck
     property alias topRangeCombo: topRangeCombo
 
     contentWidth: availableWidth
@@ -205,6 +204,17 @@ QtControls2.ScrollView {
             }
         }
 
+        QtControls2.Label {
+            readonly property bool applies: searchTypeCombo.applies && searchTypeCombo.type !== "single"
+
+            Kirigami.FormData.label: " "
+            Layout.fillWidth: true
+            Layout.preferredWidth: settings.helpTextWidth
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: i18n("Starting a search yourself, for example from the panel, switches back to one search. These searches are kept for when you choose this type again.")
+        }
+
         QtControls2.TextField {
             id: searchTextField
             Layout.maximumWidth: settings.helpTextWidth
@@ -293,7 +303,7 @@ QtControls2.ScrollView {
             Layout.preferredWidth: settings.helpTextWidth
             wrapMode: Text.WordWrap
             opacity: 0.7
-            text: i18n("One per line: weight|search. 70 and 30 show about 70% and 30%. Starting a search from the panel switches back to one search.")
+            text: i18n("One per line: weight|search. 70 and 30 show about 70% and 30%.")
         }
 
         QtControls2.Button {

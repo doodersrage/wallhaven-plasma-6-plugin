@@ -769,7 +769,7 @@ WallpaperItem {
         snapshotSettingsForUndo();
         root.configuration.BrowseMode = "search";
         root.configuration.SearchText = item.query;
-        root.configuration.WeightedSearchesEnabled = false;
+        Wallhaven.applySearchType(root.configuration, "single");
         root.configuration.PuritySfw = item.PuritySfw !== false;
         root.configuration.PuritySketchy = item.PuritySketchy !== false;
         root.configuration.PurityNsfw = !!item.PurityNsfw;
@@ -1157,8 +1157,10 @@ WallpaperItem {
         if (!id || id === "wallpaper" || !root.configuration) {
             return;
         }
+        snapshotSettingsForUndo();
         root.configuration.BrowseMode = "search";
         root.configuration.SearchText = Wallhaven.buildSimilarSearchQuery(id);
+        Wallhaven.applySearchType(root.configuration, "single");
         scheduleConfigWrite();
         engine.showStatus(i18n("Loading wallpapers similar to %1…", id), "info");
         engine.resetSlideshow();
@@ -1492,6 +1494,7 @@ WallpaperItem {
             engine.showStatus(i18n("Invalid preset URL."), "error");
             return;
         }
+        snapshotSettingsForUndo();
         Wallhaven.applyPresetToConfig(preset, root.configuration);
         scheduleConfigWrite();
         engine.showStatus(i18n("Imported preset %1.", preset.name || ""), "info");

@@ -516,8 +516,22 @@ ColumnLayout {
         if (normalized.UseBlacklist !== undefined)
             filtersTab.blacklistCheck.checked = normalized.UseBlacklist;
 
-        if (normalized.TimeOfDayEnabled !== undefined)
-            wallpapersTab.timeOfDayCheck.checked = normalized.TimeOfDayEnabled;
+        // Every field has to follow: Apply writes the dialog's values back, so a
+        // stale one would undo this part of the preset.
+        if (normalized.TimeOfDayEnabled !== undefined) {
+            cfg_TimeOfDayEnabled = normalized.TimeOfDayEnabled;
+            cfg_ScheduleEnabled = normalized.ScheduleEnabled;
+            cfg_WeightedSearchesEnabled = normalized.WeightedSearchesEnabled;
+        }
+
+        if (normalized.WeekdaySearch !== undefined)
+            cfg_WeekdaySearch = normalized.WeekdaySearch;
+
+        if (normalized.WeekendSearch !== undefined)
+            cfg_WeekendSearch = normalized.WeekendSearch;
+
+        if (normalized.WeightedSearches !== undefined)
+            cfg_WeightedSearches = normalized.WeightedSearches;
 
         if (normalized.DaySearch !== undefined)
             wallpapersTab.daySearchField.text = normalized.DaySearch;
@@ -608,6 +622,8 @@ ColumnLayout {
             ScheduleEnabled: cfg_ScheduleEnabled,
             WeekdaySearch: cfg_WeekdaySearch,
             WeekendSearch: cfg_WeekendSearch,
+            WeightedSearchesEnabled: cfg_WeightedSearchesEnabled,
+            WeightedSearches: cfg_WeightedSearches,
             WallpaperOfDayEnabled: cfg_WallpaperOfDayEnabled,
         });
     }

@@ -407,6 +407,10 @@ Window {
                     }
                     dlg.currentTab = result.openTab;
                 }
+                if (call.fn === "__applyPreset")
+                    dialogLoader.item.applySearchPreset(call.args[0]);
+                if (call.fn === "__currentPreset")
+                    result = dialogLoader.item.buildCurrentConfigObject();
                 if (call.fn === "__pickSearchType") {
                     var combo = dialogLoader.item.tabSearches[0].form.parent;
                     while (combo && combo.searchTypeCombo === undefined)
@@ -467,6 +471,7 @@ Window {
                 wallpaperEffectiveKey: w.effectiveApiKey,
                 previewWallpaperId: d.previewWallpaperId,
                 useKWalletChecked: d.cfg_UseKWalletForApiKey,
+                searchWords: [d.cfg_WeekdaySearch, d.cfg_WeekendSearch, d.cfg_WeightedSearches],
                 searchFlags: [d.cfg_TimeOfDayEnabled, d.cfg_ScheduleEnabled, d.cfg_WeightedSearchesEnabled],
                 dialogServiceOnline: d.dbusServiceOnline,
                 dialogPollCompleted: d.dbusPollCompleted,
@@ -1340,6 +1345,80 @@ class OnlineFeatureTests(RuntimeBase):
         self.assert_no_qml_errors()
 
 
+class ExplicitSearchTests(OnlineFeatureTests):
+    """A search the user starts is used, whatever the search type was."""
+
+    for _name in [n for n in dir(OnlineFeatureTests) if n.startswith("test_")]:
+        locals()[_name] = None
+
+    SWITCHES = ("TimeOfDayEnabled", "ScheduleEnabled", "WeightedSearchesEnabled")
+    WORDS = {"DaySearch": "oldday", "NightSearch": "oldday", "WeekdaySearch": "oldweek",
+             "WeekendSearch": "oldweek", "WeightedSearches": "1|oldmix"}
+
+    def use(self, *on: str) -> None:
+        self.call("__config", {**self.WORDS, **{key: key in on for key in self.SWITCHES}})
+        self.assertTrue(self.wait_for(lambda: self.current().startswith("old"), 15), self.qml.tail(20))
+        self.pump(0.5)
+
+    def switches(self) -> list:
+        saved = self.call("__get", *self.SWITCHES)
+        return [key for key in self.SWITCHES if saved[key]]
+
+    def assert_search_used(self, word: str) -> None:
+        self.assertTrue(
+            self.wait_for(lambda: self.current().startswith(word), 10),
+            f"shows {self.current()}; searches: {self.fake.queries[-4:]}")
+        self.assertEqual(self.switches(), [])
+        saved = self.call("__get", *self.WORDS)
+        self.assertEqual(saved, self.WORDS, "the other searches are kept for later")
+
+    def test_1_panel_search_and_undo(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        for number, switch in enumerate(self.SWITCHES):
+            with self.subTest(switch=switch):
+                self.use(switch)
+                self.send("search", f"fresh{number}")
+                self.assert_search_used(f"fresh{number}")
+                self.send("undo")
+                self.assertTrue(self.wait_for(lambda: self.switches() == [switch], 5), self.switches())
+                self.assertTrue(self.wait_for(lambda: self.current().startswith("old"), 10), self.current())
+
+    def test_2_saved_search(self) -> None:
+        self.call("__config", {"SavedSearchesJson": json.dumps([{"name": "mine", "query": "saved"}])})
+        self.use("ScheduleEnabled")
+        self.send("applysearch", "mine")
+        self.assert_search_used("saved")
+
+    def test_3_similar(self) -> None:
+        self.use("TimeOfDayEnabled")
+        shown = self.current()
+        self.send("similar")
+        self.assert_search_used(f"like:{shown}")
+        self.send("undo")
+        self.assertTrue(self.wait_for(lambda: self.switches() == ["TimeOfDayEnabled"], 5), self.switches())
+
+    def test_4_imported_preset(self) -> None:
+        self.use("TimeOfDayEnabled", "ScheduleEnabled")
+        self.call("applyImportedPresetPayload", json.dumps({"name": "p", "SearchText": "preset"}))
+        self.assert_search_used("preset")
+        self.send("undo")
+        self.assertTrue(
+            self.wait_for(lambda: self.switches() == ["TimeOfDayEnabled", "ScheduleEnabled"], 5), self.switches())
+
+    def test_5_automatic_changes_keep_the_schedule(self) -> None:
+        self.use("ScheduleEnabled")
+        self.call("__config", {
+            "TimeCapsulesJson": json.dumps([{"date": time.strftime("%m-%d"), "query": "capsule", "label": ""}]),
+            "TimeCapsuleLastAppliedDate": ""})
+        self.call("checkTimeCapsules")
+        self.pump(1)
+        self.assertEqual(self.call("__get", "SearchText")["SearchText"], "capsule", "the capsule did run")
+        self.assertEqual(self.switches(), ["ScheduleEnabled"])
+
+    def test_6_log_is_clean(self) -> None:
+        self.assert_no_qml_errors()
+
+
 class EmptyWeightedSearchTests(OnlineFeatureTests):
     """A weighted search without results must not stop the others."""
 
@@ -1788,6 +1867,25 @@ class SettingsLayoutTests(SettingsDialogRuntimeTests):
         # The menu keeps following the settings after it was used.
         self.set("TimeOfDayEnabled", False)
         self.assertIn("Search string:", self.rows("")["tabs"][0])
+
+    def test_applying_a_preset_updates_every_field_of_the_dialog(self) -> None:
+        # Apply writes the dialog's values back; a stale one would undo the preset.
+        self.set("ScheduleEnabled", True)
+        self.call("__applyPreset", {"name": "p", "SearchText": "plain"})
+        self.assertTrue(self.wait_for(lambda: self.qml.state()["searchFlags"] == [False, False, False], 3),
+                        self.qml.state()["searchFlags"])
+        self.call("__applyPreset", {
+            "name": "q", "ScheduleEnabled": True, "WeekdaySearch": "work", "WeekendSearch": "rest"})
+        self.assertTrue(self.wait_for(lambda: self.qml.state()["searchFlags"] == [False, True, False], 3))
+        self.assertEqual(self.qml.state()["searchWords"][:2], ["work", "rest"])
+        self.call("__applyPreset", {"name": "r", "WeightedSearchesEnabled": True, "WeightedSearches": "1|mix"})
+        self.assertTrue(self.wait_for(lambda: self.qml.state()["searchFlags"] == [False, False, True], 3))
+        self.assertEqual(self.qml.state()["searchWords"][2], "1|mix")
+        saved = self.call("__currentPreset")
+        self.assertEqual((saved["WeightedSearchesEnabled"], saved["WeightedSearches"]), (True, "1|mix"))
+        self.call("__applyPreset", {"name": "s", "Ratio": "21x9"})
+        self.pump(0.5)
+        self.assertEqual(self.qml.state()["searchFlags"], [False, False, True], "filters only")
 
     def test_zz_log_is_clean(self) -> None:
         self.assert_no_qml_errors()

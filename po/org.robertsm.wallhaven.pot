@@ -1455,7 +1455,7 @@ msgstr ""
 msgid "Omit API key from settings / bug-report exports (recommended)"
 msgstr ""
 
-msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Starting a search from the panel switches back to one search."
+msgid "One per line: weight|search. 70 and 30 show about 70% and 30%."
 msgstr ""
 
 msgid "On errors:"
@@ -2080,6 +2080,9 @@ msgid "Speed up Ken Burns panning while music is playing (via MPRIS)"
 msgstr ""
 
 msgid "Start D-Bus service"
+msgstr ""
+
+msgid "Starting a search yourself, for example from the panel, switches back to one search. These searches are kept for when you choose this type again."
 msgstr ""
 
 msgid "Storage"

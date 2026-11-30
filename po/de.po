@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: org.robertsm.wallhaven 3.9.0\n"
+"Project-Id-Version: org.robertsm.wallhaven 3.9.1\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1454,8 +1454,8 @@ msgstr "Oliv"
 msgid "Omit API key from settings / bug-report exports (recommended)"
 msgstr "API-Schlüssel aus Einstellungs-/Fehlerbericht-Exporten weglassen (empfohlen)"
 
-msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Starting a search from the panel switches back to one search."
-msgstr "Eine pro Zeile: Gewicht|Suche. 70 und 30 ergeben etwa 70% und 30%. Eine Suche über die Leiste wechselt zurück zu einer einzelnen Suche."
+msgid "One per line: weight|search. 70 and 30 show about 70% and 30%."
+msgstr "Eine pro Zeile: Gewicht|Suche. 70 und 30 ergeben etwa 70% und 30%."
 
 msgid "On errors:"
 msgstr "Bei Fehlern:"
@@ -2080,6 +2080,9 @@ msgstr "Ken-Burns-Schwenk bei Musik beschleunigen (via MPRIS)"
 
 msgid "Start D-Bus service"
 msgstr "D-Bus-Dienst starten"
+
+msgid "Starting a search yourself, for example from the panel, switches back to one search. These searches are kept for when you choose this type again."
+msgstr "Wenn du selbst eine Suche startest, zum Beispiel über die Leiste, wird wieder eine einzelne Suche verwendet. Diese Suchen bleiben erhalten, bis du diese Art wieder auswählst."
 
 msgid "Storage"
 msgstr "Speicher"

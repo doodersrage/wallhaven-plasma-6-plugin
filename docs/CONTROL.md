@@ -94,6 +94,7 @@ MPRIS media keys work via `org.mpris.MediaPlayer2.wallhaven`. Wallhaven also *re
 ## 3.5 commands
 
 - `cancelwarm` — stop an in-progress cache warm
+- `search`, `applysearch`, `similar` — also switch the search type to *One search*, so the new search is used; `undo` restores the previous type
 - `show <wallpaper-id>` — show one wallpaper without changing the search
 - `copysearch [query]` — push search to other monitor sync groups
 

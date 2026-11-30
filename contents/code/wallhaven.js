@@ -858,6 +858,7 @@ var PRESET_SNAPSHOT_KEYS = [
     "TagBlocklistJson", "TagFavoritesJson",
     "TimeOfDayEnabled", "DaySearch", "NightSearch",
     "ScheduleEnabled", "WeekdaySearch", "WeekendSearch",
+    "WeightedSearchesEnabled", "WeightedSearches",
     "WallpaperOfDayEnabled",
 ];
 
@@ -1270,7 +1271,7 @@ function searchDedupeFingerprint(cfg) {
 }
 
 function pluginVersion() {
-    return "3.9.0";
+    return "3.9.1";
 }
 
 function buildPresetFromConfig(name, cfg) {
@@ -1327,6 +1328,16 @@ function normalizeSearchPreset(preset) {
         for (i = 0; i < purKeys.length; i++) {
             out[purKeys[i]] = !!preset[purKeys[i]];
         }
+    }
+    // A preset that brings a search also says which search type is used, "one
+    // search" unless it has its own. One with only filters leaves it alone.
+    var searchKeys = ["SearchText", "TimeOfDayEnabled", "ScheduleEnabled", "WeightedSearchesEnabled"];
+    var hasSearch = searchKeys.some(function(key) {
+        return Object.prototype.hasOwnProperty.call(preset, key);
+    });
+    if (hasSearch) {
+        applySearchType(out, searchTypeFor(
+            preset.TimeOfDayEnabled, preset.ScheduleEnabled, preset.WeightedSearchesEnabled));
     }
     return out;
 }
@@ -1789,6 +1800,17 @@ function searchTypeFlags(type) {
         schedule: type === "week",
         weighted: type === "weighted",
     };
+}
+
+// For searches the user starts: without this, a schedule or a weighted mix
+// keeps deciding and the new search is stored but never used. Only the switches
+// change; the other searches stay for when the user picks that type again.
+// Not for changes that happen by themselves (time capsules, Variety watch).
+function applySearchType(configuration, type) {
+    var flags = searchTypeFlags(type);
+    configuration.TimeOfDayEnabled = flags.timeOfDay;
+    configuration.ScheduleEnabled = flags.schedule;
+    configuration.WeightedSearchesEnabled = flags.weighted;
 }
 
 // ---- weighted searches: one "weight|query" per line ----

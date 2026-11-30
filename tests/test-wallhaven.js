@@ -156,6 +156,35 @@ function testSearchType() {
     }
 }
 
+function testPresetSearchType() {
+    function apply(preset, before) {
+        var cfg = { TimeOfDayEnabled: false, ScheduleEnabled: false, WeightedSearchesEnabled: false };
+        Object.keys(before).forEach(function(key) { cfg[key] = before[key]; });
+        Wallhaven.applyPresetToConfig(preset, cfg);
+        return Wallhaven.searchTypeFor(cfg.TimeOfDayEnabled, cfg.ScheduleEnabled, cfg.WeightedSearchesEnabled);
+    }
+    var all = { TimeOfDayEnabled: true, ScheduleEnabled: true, WeightedSearchesEnabled: true };
+    assert(apply({ name: "a", SearchText: "space" }, all) === "single", "a plain preset uses its search");
+    Wallhaven.bundledCuratedPresets().concat(Wallhaven.bundledCommunityPresets()).forEach(function(preset) {
+        assert(apply(preset, all) === "single", "bundled preset " + preset.name);
+    });
+    assert(apply({ ScheduleEnabled: true, WeekdaySearch: "x" }, all) === "week", "the preset's own type wins");
+    assert(apply({ SearchText: "x", WeightedSearchesEnabled: true }, {}) === "weighted", "weighted too");
+    assert(apply({ name: "b", Ratio: "21x9" }, { ScheduleEnabled: true }) === "week", "filters only: type is kept");
+}
+
+function testWeightedSearchesInSnapshots() {
+    var cfg = { SearchText: "x", WeightedSearchesEnabled: true, WeightedSearches: "1|a" };
+    var undo = Wallhaven.buildSettingsUndoSnapshot(cfg);
+    var now = { SearchText: "y", WeightedSearchesEnabled: false, WeightedSearches: "1|a" };
+    Wallhaven.applySettingsUndoSnapshot(undo, now);
+    assert(now.WeightedSearchesEnabled === true && now.SearchText === "x", "undo brings the weighted mix back");
+    var preset = Wallhaven.buildPresetFromConfig("mix", cfg);
+    assert(preset.WeightedSearchesEnabled === true && preset.WeightedSearches === "1|a", "kept in presets");
+    var shared = Wallhaven.parseRemotePresetPayload(Wallhaven.buildPresetShareUrl(preset));
+    assert(shared && shared.WeightedSearches === "1|a" && shared.WeightedSearchesEnabled === true, "and in share links");
+}
+
 function testSimilarSearch() {
     assert(Wallhaven.buildSimilarSearchQuery("abc12") === "like:abc12", "similar query");
 }
@@ -1139,6 +1168,8 @@ function testPathHelpers() {
     testSpanMessages,
     testSettingsSearchMatches,
     testSearchType,
+    testPresetSearchType,
+    testWeightedSearchesInSnapshots,
 ].forEach(function(run) {
     run();
 });
