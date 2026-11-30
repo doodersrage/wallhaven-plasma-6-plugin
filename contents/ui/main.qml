@@ -29,6 +29,26 @@ WallpaperItem {
         ns = Wallhaven.sanitizeCacheNamespace(cfg && cfg.CacheNamespace);
         return ns || "default";
     }
+    // Names the cache files. Unlike diskCacheNamespace (the monitor's identity on
+    // the bus) it is stored once and kept: Screen.name can be empty while Plasma
+    // is still starting, and connectors get renamed, but the saved cache index
+    // must keep pointing at the files it was written for.
+    readonly property string cacheFileNamespace:
+        Wallhaven.sanitizeCacheNamespace(cfg && cfg.CacheFileNamespace) || diskCacheNamespace
+    // False until the names above can be trusted. A missing cache file proves
+    // nothing before that, so no index entry is dropped.
+    property bool _cacheNamesSettled: false
+    property bool _showingPreviewFallback: false
+    onDiskCacheNamespaceChanged: {
+        if (root._configured) {
+            root.adoptCacheFileNamespace();
+        }
+    }
+    onCacheFileNamespaceChanged: {
+        if (root._configured) {
+            Qt.callLater(function() { root.ensureWallpaperVisible("cache-namespace"); });
+        }
+    }
     readonly property string previewCacheFile: StandardPaths.writableLocation(StandardPaths.CacheLocation)
         + "/wallhaven-preview-" + diskCacheNamespace + ".png"
     readonly property string diskCacheDir: {
@@ -149,7 +169,37 @@ WallpaperItem {
     }
 
     function effectsMotionAllowed() {
-        return !cfg.ReducedMotion;
+        // Each screen would move its part differently and break the seams.
+        return !cfg.ReducedMotion && !span.active;
+    }
+
+    // Size of the image: this screen, or the whole desktop when spanning.
+    readonly property real imageAreaWidth: span.active ? span.layout.width : root.width
+    readonly property real imageAreaHeight: span.active ? span.layout.height : root.height
+    readonly property bool spanFollowing: span.following
+
+    function announceSpan(id, source) {
+        span.announce(id, source);
+    }
+
+    function requestSpanNext() {
+        span.requestNext();
+    }
+
+    function noteSpanAdvance() {
+        span.lastNextMs = Date.now();
+    }
+
+    function handleSpanCommand(cmd, query) {
+        span.handle(cmd, query);
+    }
+
+    Span {
+        id: span
+        host: root
+        engine: engine
+        dbus: dbusHelper
+        onActiveChanged: kenBurnsAnimation.restart()
     }
 
     function slideshowActive() {
@@ -158,8 +208,8 @@ WallpaperItem {
 
     // Decode near display size (slightly larger when Ken Burns pans/zooms) to cut RAM/VRAM.
     readonly property size wallpaperSourceSize: {
-        var w = Math.max(640, Math.round(width) || 1920);
-        var h = Math.max(360, Math.round(height) || 1080);
+        var w = Math.max(640, Math.round(root.imageAreaWidth) || 1920);
+        var h = Math.max(360, Math.round(root.imageAreaHeight) || 1080);
         if (cfg.KenBurnsEnabled && root.effectsMotionAllowed()) {
             w = Math.round(w * 1.25);
             h = Math.round(h * 1.25);
@@ -169,7 +219,7 @@ WallpaperItem {
             w = Math.round(w * extra);
             h = Math.round(h * extra);
         }
-        var maxEdge = 3840;
+        var maxEdge = span.active ? 7680 : 3840;
         var edge = Math.max(w, h);
         if (edge > maxEdge) {
             var scale = maxEdge / edge;
@@ -504,6 +554,29 @@ WallpaperItem {
         ensureSyncGroupIsolated();
     }
 
+    function adoptCacheFileNamespace() {
+        if (!root.configuration) {
+            return;
+        }
+        if (!Wallhaven.sanitizeCacheNamespace(cfg.CacheFileNamespace)) {
+            var screen = "";
+            try {
+                screen = String(Screen.name || "");
+            } catch (e) {
+                screen = "";
+            }
+            var adopted = Wallhaven.initialCacheFileNamespace(
+                _diskCacheIndex, screen, Math.random().toString(36).slice(2, 10));
+            if (!adopted) {
+                // Existing files, but the screen they were named after is not known yet.
+                return;
+            }
+            root.configuration.CacheFileNamespace = adopted;
+            scheduleConfigWrite();
+        }
+        root._cacheNamesSettled = true;
+    }
+
     function ensureSyncGroupIsolated() {
         if (!root.configuration) {
             return;
@@ -696,6 +769,7 @@ WallpaperItem {
         snapshotSettingsForUndo();
         root.configuration.BrowseMode = "search";
         root.configuration.SearchText = item.query;
+        root.configuration.WeightedSearchesEnabled = false;
         root.configuration.PuritySfw = item.PuritySfw !== false;
         root.configuration.PuritySketchy = item.PuritySketchy !== false;
         root.configuration.PurityNsfw = !!item.PurityNsfw;
@@ -906,10 +980,77 @@ WallpaperItem {
         engine.fetchWallpaperDetails(root.currentWallpaper, callback);
     }
 
+    // Learning from likes: shifts the odds of similar wallpapers instead of
+    // adding tags to the search. Kept in the wallpaper config only; never
+    // exported or sent anywhere.
+    function rememberTaste(liked) {
+        if (!root.currentWallpaper || !root.configuration) {
+            return;
+        }
+        root.configuration.TasteProfileJson = Wallhaven.recordTaste(
+            cfg.TasteProfileJson, root.currentWallpaper, _currentTags, liked);
+        scheduleConfigWrite();
+        engine.showStatus(liked
+            ? i18n("Got it: more wallpapers like this one.")
+            : i18n("Got it: fewer wallpapers like this one."), "info");
+        if (!liked) {
+            Qt.callLater(function() {
+                engine.skipForward();
+            });
+        }
+    }
+
+    function resetTasteProfile() {
+        if (!root.configuration) {
+            return;
+        }
+        root.configuration.TasteProfileJson = "{}";
+        scheduleConfigWrite();
+        engine.showStatus(i18n("Learned preferences cleared."), "info");
+    }
+
+    // Show one specific wallpaper (picked in the panel's visual search).
+    function showWallpaperById(id) {
+        id = String(id || "").trim();
+        if (!Wallhaven.isWallpaperId(id)) {
+            return;
+        }
+        if (root.spanFollowing) {
+            engine.showStatus(i18n("Spanned wallpaper: pick it for the main (top-left) screen."), "info");
+            return;
+        }
+        if (root.effectiveOfflineOnly()) {
+            engine.showStatus(i18n("Offline mode: cannot load a new wallpaper."), "warn");
+            return;
+        }
+        // A fetch already under way must not replace the picked wallpaper.
+        engine.stopRetries();
+        engine.invalidateRequests();
+        engine.endBusy();
+        engine.showStatus(i18n("Loading wallpaper #%1…", id), "info");
+        engine.requestJson(Wallhaven.buildWallpaperUrl(id, root.effectiveApiKey), function(json) {
+            var url = json.data ? Wallhaven.wallpaperUrl(json.data, cfg.ImageQuality) : "";
+            if (!url) {
+                engine.showStatus(i18n("Could not load wallpaper #%1.", id), "error");
+                return;
+            }
+            engine.markSeen(id);
+            engine.pushHistory({ wallpaper: json.data, url: url, index: engine.index, page: engine.page });
+            engine.displayWallpaper(json.data, url, false);
+            engine.showStatus("");
+            root.restartIntervalTimer();
+        }, function(status) {
+            engine.showStatus(i18n("Could not load wallpaper #%1.", id), "error");
+        }, { quiet: true });
+    }
+
     function rateCurrentWallpaper(liked) {
         if (!_currentTags && root.currentWallpaper) {
             ensureCurrentDetails(function() {
-                if (_currentTags) {
+                if (cfg.LearnFromLikes) {
+                    // Category and colors are enough when there are no tags.
+                    rememberTaste(liked);
+                } else if (_currentTags) {
                     rateCurrentWallpaper(liked);
                 } else {
                     engine.showStatus(i18n("No tags to rate yet."), "info");
@@ -923,6 +1064,10 @@ WallpaperItem {
         }
         var tags = Wallhaven.tagsStringToBlocklistTags(_currentTags, 5);
         if (!tags.length) {
+            return;
+        }
+        if (cfg.LearnFromLikes) {
+            rememberTaste(liked);
             return;
         }
         if (liked) {
@@ -1923,6 +2068,10 @@ WallpaperItem {
         // no-op in Qt Quick Image, which is exactly what left monitors blank.
         clearWallpaperImageSources();
         resetWallpaperLayerVisibility();
+        if (root.spanFollowing && span.current) {
+            span.showCurrent();
+            return true;
+        }
         var wallpaper = root.currentWallpaper;
         var remote = String(root._pendingRemoteUrl || "");
         if (wallpaper && wallpaper.id) {
@@ -1963,7 +2112,22 @@ WallpaperItem {
         if (cfg.DiskCacheEnabled && engine.showNextCachedWallpaper(true, false, "")) {
             return true;
         }
-        return false;
+        return showPreviewFallback();
+    }
+
+    // Last resort: the small capture of the last wallpaper made for the settings
+    // dialog. Soft, but better than an empty desktop until a fetch succeeds.
+    function showPreviewFallback() {
+        var preview = String((cfg && cfg.PreviewImage) || "");
+        if (preview.indexOf("file:") !== 0 || root._showingPreviewFallback) {
+            return false;
+        }
+        root._showingPreviewFallback = true;
+        root._pendingUsedCache = false;
+        root._pendingRemoteUrl = "";
+        root._pendingWallpaperId = "";
+        showImage(preview, true);
+        return true;
     }
 
     function activeWallpaperImage() {
@@ -2142,7 +2306,7 @@ WallpaperItem {
     }
 
     function captureConfigPreview() {
-        if (!root.configuration || _previewCapturePending) {
+        if (!root.configuration || _previewCapturePending || _showingPreviewFallback) {
             return false;
         }
 
@@ -2327,6 +2491,10 @@ WallpaperItem {
                 _cacheErrorSkipCount = 0;
             }
             root._imageLoadStartedMs = 0;
+            if (root._showingPreviewFallback) {
+                // Not a wallpaper: never cache it, re-capture it or send it to the lock screen.
+                return;
+            }
             root.tryStartPendingTransition();
             scheduleConfigPreviewCapture();
             diskCache.scheduleDiskCacheSave(img);
@@ -2337,7 +2505,21 @@ WallpaperItem {
             return;
         }
 
+        if (root._showingPreviewFallback) {
+            // No usable preview either; stay marked so recovery does not loop on it.
+            clearWallpaperImageSources();
+            currentUrl = "";
+            return;
+        }
+
         root.abortPendingTransitionKeepVisible();
+
+        // Too early to tell a missing file from a file name that is still wrong.
+        // startupVisibilityTimer / startupOnlineFetchTimer / the name change retry.
+        if (_pendingUsedCache && !root._cacheNamesSettled) {
+            logDebug("Cached file not found yet; waiting for the screen name");
+            return;
+        }
 
         // Stale/missing cache entry.
         if (_pendingUsedCache && _pendingRemoteUrl) {
@@ -2648,7 +2830,10 @@ WallpaperItem {
 
             Image {
                 id: backgroundImage
-                anchors.fill: parent
+                x: span.active ? -span.layout.x : 0
+                y: span.active ? -span.layout.y : 0
+                width: root.imageAreaWidth
+                height: root.imageAreaHeight
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
@@ -2683,7 +2868,10 @@ WallpaperItem {
 
             Image {
                 id: foregroundImage
-                anchors.fill: parent
+                x: span.active ? -span.layout.x : 0
+                y: span.active ? -span.layout.y : 0
+                width: root.imageAreaWidth
+                height: root.imageAreaHeight
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
@@ -2859,7 +3047,10 @@ WallpaperItem {
         running: root.slideshowActive() && !cfg.SlideshowPaused
         repeat: false
         onTriggered: {
-            engine.skipForward();
+            // A spanned wallpaper changes on the leader's timer only.
+            if (!root.spanFollowing) {
+                engine.skipForward();
+            }
             root.restartIntervalTimer();
         }
     }
@@ -2930,6 +3121,7 @@ WallpaperItem {
         interval: 3500
         repeat: false
         onTriggered: {
+            root._cacheNamesSettled = true;
             if (root.effectiveOfflineOnly()) {
                 root.ensureWallpaperVisible("startup-offline");
                 return;
@@ -2990,6 +3182,7 @@ WallpaperItem {
         cfg.FileTypeFilter, cfg.TagBlocklistJson, cfg.TagFavoritesJson, cfg.PreferSharpMatches,
         cfg.WeatherReactiveEnabled, cfg.ScheduleEnabled, cfg.WeekdaySearch, cfg.WeekendSearch,
         cfg.CollectionRotationEnabled, cfg.CollectionRotationJson, cfg.WallpaperOfDayEnabled,
+        cfg.WeightedSearchesEnabled, cfg.WeightedSearchesEnabled ? cfg.WeightedSearches : "",
         cfg.WeatherReactiveEnabled ? cfg.WeatherTagCache : "",
         root.meteredConnection,
     ])
@@ -3118,6 +3311,7 @@ WallpaperItem {
         engine.loadBlockedIds();
         root.ensureCacheNamespace();
         diskCache.loadDiskCacheIndex();
+        root.adoptCacheFileNamespace();
         root.loadWallpaperHistory();
         root._dedupeFingerprint = Wallhaven.searchDedupeFingerprint({
             BrowseMode: cfg.BrowseMode,

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: org.robertsm.wallhaven 3.7.1\n"
+"Project-Id-Version: org.robertsm.wallhaven 3.8.0\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -305,6 +305,12 @@ msgstr "Examinar…"
 msgid "Browse mode:"
 msgstr "Modo de exploración:"
 
+msgid "Browse results"
+msgstr "Explorar resultados"
+
+msgid "Browse results and pick one wallpaper"
+msgstr "Explorar los resultados y elegir un fondo"
+
 msgid "Bug report file:"
 msgstr "Archivo de informe de error:"
 
@@ -410,6 +416,9 @@ msgstr "Clear key"
 msgid "Clear key:"
 msgstr "Clear key:"
 
+msgid "Clear learned preferences"
+msgstr "Borrar las preferencias aprendidas"
+
 msgid "Clear seen history"
 msgstr "Borrar historial visto"
 
@@ -478,6 +487,9 @@ msgstr "Etiquetas copiadas."
 
 msgid "Copied wallpaper ID %1."
 msgstr "Identificador del fondo de escritorio %1 copiado."
+
+msgid "Copy command"
+msgstr "Copiar el comando"
 
 msgid "Copy debug info"
 msgstr "Copiar información de depuración"
@@ -566,6 +578,9 @@ msgstr "URL de colección inválida. Usa https://wallhaven.cc/collections/user/i
 msgid "Could not parse search response."
 msgstr "No se pudo analizar la respuesta de búsqueda."
 
+msgid "Could not reach Wallhaven."
+msgstr "No se pudo conectar con Wallhaven."
+
 msgid "Could not read settings file."
 msgstr "No se pudo leer el archivo de configuración."
 
@@ -641,8 +656,8 @@ msgstr "D-Bus sin conexión"
 msgid "D-Bus service offline; can't check."
 msgstr "Servicio D-Bus desconectado; no se puede comprobar."
 
-msgid "D-Bus service: offline — run: systemctl --user enable --now wallhaven-dbus.service"
-msgstr "Servicio D-Bus: desconectado — ejecuta: systemctl --user enable --now wallhaven-dbus.service"
+msgid "D-Bus service: offline (optional; see the setup command above)"
+msgstr "Servicio D-Bus: sin conexión (opcional; vea el comando de arriba)"
 
 msgid "D-Bus service: online"
 msgstr "Servicio D-Bus: en línea"
@@ -812,6 +827,9 @@ msgstr "Error al cargar colecciones (%1)."
 msgid "Failed to load favorites (%1)."
 msgstr "Error al cargar favoritos (%1)."
 
+msgid "Favor images that fit this screen"
+msgstr "Preferir imágenes que se ajusten a esta pantalla"
+
 msgid "Favorite on Wallhaven…"
 msgstr "Marcar como favorito en Wallhaven…"
 
@@ -874,6 +892,12 @@ msgstr "Informe en GitHub:"
 
 msgid "Gold"
 msgstr "Dorado"
+
+msgid "Got it: fewer wallpapers like this one."
+msgstr "Entendido: menos fondos como este."
+
+msgid "Got it: more wallpapers like this one."
+msgstr "Entendido: más fondos como este."
 
 msgid "Gray"
 msgstr "Gris"
@@ -1055,11 +1079,20 @@ msgstr "Falló la última sinc. a las %1"
 msgid "Last sync OK at %1 — %2"
 msgstr "Última sinc. OK a las %1 — %2"
 
+msgid "Learned preferences cleared."
+msgstr "Preferencias aprendidas borradas."
+
+msgid "Learn from likes:"
+msgstr "Aprender de los «me gusta»:"
+
 msgid "Light Gray"
 msgstr "Gris claro"
 
 msgid "Like (boost these tags)"
 msgstr "Me gusta (impulsar estas etiquetas)"
+
+msgid "Likes and dislikes change the odds instead of editing your tag lists. New results are compared by category and colors, cached ones also by tags. Works with random order. Stays on this computer."
+msgstr "Las valoraciones cambian las probabilidades en lugar de editar tus listas de etiquetas. Los resultados nuevos se comparan por categoría y colores; los guardados en caché, también por etiquetas. Funciona con el orden aleatorio. Todo queda en este equipo."
 
 msgid "Load API key from KWallet on startup (recommended)"
 msgstr "Cargar clave API desde KWallet al iniciar (recomendado)"
@@ -1075,6 +1108,9 @@ msgstr "Cargando siguiente fondo de escritorio en caché…"
 
 msgid "Loading next wallpaper…"
 msgstr "Cargando siguiente fondo de escritorio…"
+
+msgid "Loading wallpaper #%1…"
+msgstr "Cargando el fondo #%1…"
 
 msgid "Loading wallpaper #%1 from history…"
 msgstr "Cargando fondo #%1 del historial…"
@@ -1154,6 +1190,9 @@ msgstr "minutos (0 = solo manual)"
 msgid "Min width:"
 msgstr "Ancho mín.:"
 
+msgid "Mix several searches instead of using one"
+msgstr "Mezclar varias búsquedas en lugar de usar una"
+
 msgid "Mode: %1"
 msgstr "Modo: %1"
 
@@ -1183,6 +1222,9 @@ msgstr "Mapa de monitores:"
 
 msgid "Monitors"
 msgstr "Monitores"
+
+msgid "More"
+msgstr "Más"
 
 msgid "More actions"
 msgstr "Más acciones"
@@ -1355,6 +1397,9 @@ msgstr "Aún no hay detalles del fondo."
 msgid "No wallpaper loaded yet. Apply Wallhaven as the wallpaper type and wait for the first image."
 msgstr "Aún no se ha cargado ningún fondo de escritorio. Seleccione Wallhaven como tipo de fondo de escritorio y espere a la primera imagen."
 
+msgid "No wallpapers found."
+msgstr "No se encontraron fondos."
+
 msgid "No wallpapers match your current filters."
 msgstr "Ningún fondo de escritorio coincide con sus filtros actuales."
 
@@ -1379,6 +1424,9 @@ msgstr "Modo sin conexión:"
 msgid "Offline mode applied (playlist / cache only, no network fetches)."
 msgstr "Modo sin conexión aplicado (solo lista/caché, sin red)."
 
+msgid "Offline mode: cannot load a new wallpaper."
+msgstr "Modo sin conexión: no se puede cargar un fondo nuevo."
+
 msgid "Offline mode — showing cached wallpaper."
 msgstr "Modo sin conexión — mostrando fondo de escritorio en caché."
 
@@ -1399,6 +1447,9 @@ msgstr "Oliva"
 
 msgid "Omit API key from settings / bug-report exports (recommended)"
 msgstr "Omitir la clave API de exportaciones de ajustes / errores (recomendado)"
+
+msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Search mode only; day/night and weekday searches take priority, and starting a search from the panel turns this off."
+msgstr "Una por línea: peso|búsqueda. 70 y 30 muestran alrededor de 70% y 30%. Solo en modo de búsqueda; las búsquedas de día/noche y por día de la semana tienen prioridad, e iniciar una búsqueda desde el panel desactiva esta opción."
 
 msgid "On errors:"
 msgstr "En caso de error:"
@@ -1937,6 +1988,9 @@ msgstr "Mostrar mensajes de estado en el fondo de escritorio"
 msgid "Show wallpaper #%1"
 msgstr "Mostrar fondo #%1"
 
+msgid "Show wallpapers similar to ones you like more often"
+msgstr "Mostrar más a menudo fondos parecidos a los que te gustan"
+
 msgid "Similar wallpapers"
 msgstr "Fondos de escritorio similares"
 
@@ -2003,6 +2057,15 @@ msgstr "Orden"
 msgid "Source"
 msgstr "Origen"
 
+msgid "Spanned wallpaper: go back on the main (top-left) screen."
+msgstr "Fondo extendido: retrocede en la pantalla principal (arriba a la izquierda)."
+
+msgid "Spanned wallpaper: pick it for the main (top-left) screen."
+msgstr "Fondo extendido: elígelo para la pantalla principal (arriba a la izquierda)."
+
+msgid "Span screens:"
+msgstr "Extender entre pantallas:"
+
 msgid "Speed up Ken Burns panning while music is playing (via MPRIS)"
 msgstr "Acelerar Ken Burns mientras suena música (vía MPRIS)"
 
@@ -2011,6 +2074,9 @@ msgstr "Iniciar servicio D-Bus"
 
 msgid "Storage"
 msgstr "Almacenamiento"
+
+msgid "Stretch one wallpaper across all screens"
+msgstr "Extender un fondo por todas las pantallas"
 
 msgid "Swipe the panel widget thumbnail left/right (or use its menu) to like/dislike the current wallpaper's tags."
 msgstr "Desliza la miniatura del widget a izquierda/derecha (o menú) para gustar/rechazar etiquetas."
@@ -2075,6 +2141,9 @@ msgstr "Probar búsqueda"
 msgid "Test search:"
 msgstr "Probar búsqueda:"
 
+msgid "The optional Wallhaven helper is not running. Search, slideshow and cached wallpapers work without it. It is needed for: panel widget, KRunner and shortcuts, KWallet, lock screen sync, local folders, upscaling and cache cleanup."
+msgstr "El asistente opcional de Wallhaven no está en ejecución. La búsqueda, la presentación y los fondos en caché funcionan sin él. Se necesita para: el widget del panel, KRunner y los atajos, KWallet, la sincronización de la pantalla de bloqueo, las carpetas locales, el escalado y la limpieza de la caché."
+
 msgid "This screen:"
 msgstr "Esta pantalla:"
 
@@ -2105,6 +2174,9 @@ msgstr "El tiempo de espera es por solicitud. Los reintentos usan el retraso con
 msgid "Timing"
 msgstr "Tiempos"
 
+msgid "Too many requests. Wait a minute and try again."
+msgstr "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo."
+
 msgid "Top left"
 msgstr "Arriba a la izquierda"
 
@@ -2116,6 +2188,9 @@ msgstr "Rango del top:"
 
 msgid "Top right"
 msgstr "Arriba a la derecha"
+
+msgid "To set it up, run this in a terminal (no sudo):"
+msgstr "Para configurarlo, ejecuta esto en una terminal (sin sudo):"
 
 msgid "Transition:"
 msgstr "Transición:"
@@ -2158,6 +2233,9 @@ msgstr "Trip mode on for %1 hour(s) — cache only."
 
 msgid "Trip mode: using cached wallpapers."
 msgstr "Trip mode: using cached wallpapers."
+
+msgid "Turn this on for every screen. The top-left screen chooses the wallpaper, so set its search (an ultrawide ratio works best). Needs the Wallhaven helper; Ken Burns and parallax are off while spanning."
+msgstr "Actívalo en todas las pantallas. La pantalla superior izquierda elige el fondo, así que configura su búsqueda (lo mejor es una proporción ultraancha). Requiere el asistente de Wallhaven; Ken Burns y el paralaje se desactivan mientras tanto."
 
 msgid "Undo last settings change"
 msgstr "Undo last settings change"
@@ -2386,6 +2464,9 @@ msgstr "Búsqueda de fin de semana:"
 
 msgid "Week schedule:"
 msgstr "Programación semanal:"
+
+msgid "Weighted searches:"
+msgstr "Búsquedas ponderadas:"
 
 msgid "Welcome to Wallhaven for Plasma"
 msgstr "Bienvenido a Wallhaven para Plasma"

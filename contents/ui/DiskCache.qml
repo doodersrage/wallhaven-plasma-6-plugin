@@ -35,7 +35,7 @@ Item {
     }
 
     function diskCacheLocalPath(slot) {
-        return host.diskCacheDir + "/" + Wallhaven.diskCacheFileName(slot, host.diskCacheNamespace);
+        return host.diskCacheDir + "/" + Wallhaven.diskCacheFileName(slot, host.cacheFileNamespace);
     }
 
     function diskCacheLocalUrl(slot) {
@@ -79,6 +79,26 @@ Item {
         diskCacheSaveTimer.restart();
     }
 
+    function reserveSlot(id, wallpaper, tags) {
+        var slot = Wallhaven.allocateDiskCacheSlot(
+            cacheIndex,
+            id,
+            diskCacheMaxSlots(),
+            pinnedCacheIds(),
+            wallpaper && wallpaper.category ? wallpaper.category : "",
+            wallpaper && wallpaper.purity ? wallpaper.purity : "",
+        );
+        if (slot >= 0) {
+            Wallhaven.setDiskCacheDimensions(
+                cacheIndex, id,
+                wallpaper && wallpaper.dimension_x,
+                wallpaper && wallpaper.dimension_y,
+            );
+            Wallhaven.setDiskCacheTags(cacheIndex, id, tags);
+        }
+        return slot;
+    }
+
     function writeDiskCacheFromImage() {
         var req = saveRequest;
         saveRequest = null;
@@ -88,31 +108,17 @@ Item {
         if (req.image.status !== Image.Ready) {
             return;
         }
-        var slot = Wallhaven.allocateDiskCacheSlot(
-            cacheIndex,
-            req.id,
-            diskCacheMaxSlots(),
-            pinnedCacheIds(),
-            host.currentWallpaper && host.currentWallpaper.category
-                ? host.currentWallpaper.category : "",
-            host.currentWallpaper && host.currentWallpaper.purity
-                ? host.currentWallpaper.purity : "",
-        );
-        if (slot < 0) {
-            return;
-        }
-        var path = diskCacheLocalPath(slot);
         var size = host.wallpaperSourceSize;
         var wallpaperForUpscale = host.currentWallpaper;
-        Wallhaven.setDiskCacheDimensions(
-            cacheIndex,
-            req.id,
-            wallpaperForUpscale && wallpaperForUpscale.dimension_x,
-            wallpaperForUpscale && wallpaperForUpscale.dimension_y,
-        );
-        Wallhaven.setDiskCacheTags(cacheIndex, req.id, host._currentTags);
+        var tags = host._currentTags;
+        var wasCached = Wallhaven.diskCacheSlotForId(cacheIndex, req.id) >= 0;
         var originalUrl = String(req.remoteUrl || "");
         if (cfg.CacheDownloadOriginal && originalUrl.indexOf("http") === 0) {
+            var slot = reserveSlot(req.id, wallpaperForUpscale, tags);
+            if (slot < 0) {
+                return;
+            }
+            var path = diskCacheLocalPath(slot);
             dbus.runArgv([
                 "curl", "-fsSL", "--max-time", "120", "-o", path, originalUrl,
             ], function(reply) {
@@ -149,14 +155,28 @@ Item {
             if (String(host._pendingWallpaperId || "") !== String(req.id)) {
                 return;
             }
-            if (result.saveToFile(path)) {
-                persistDiskCacheIndex();
-                if (cfg.SyncLockScreen || cfg.VarietySymlinkEnabled) {
-                    host.syncLockScreenImage(path, req.id);
-                    host.updateVarietySymlink(path);
-                }
-                diskCache.maybeUpscaleCachedFile(path, wallpaperForUpscale);
+            // Reserve the slot only now that there is a frame to write. Reserving
+            // it earlier left index entries without a file (or with the previous
+            // occupant's image) whenever the capture was dropped.
+            var grabSlot = reserveSlot(req.id, wallpaperForUpscale, tags);
+            if (grabSlot < 0) {
+                return;
             }
+            var path = diskCacheLocalPath(grabSlot);
+            if (!result.saveToFile(path)) {
+                host.logDebug("Could not write cache file " + path);
+                if (!wasCached) {
+                    Wallhaven.releaseDiskCacheId(cacheIndex, req.id);
+                    persistDiskCacheIndex();
+                }
+                return;
+            }
+            persistDiskCacheIndex();
+            if (cfg.SyncLockScreen || cfg.VarietySymlinkEnabled) {
+                host.syncLockScreenImage(path, req.id);
+                host.updateVarietySymlink(path);
+            }
+            diskCache.maybeUpscaleCachedFile(path, wallpaperForUpscale);
         }, size);
     }
 

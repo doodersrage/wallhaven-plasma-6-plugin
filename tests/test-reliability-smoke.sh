@@ -9,11 +9,11 @@ DBUS="${ROOT}/tools/wallhaven-dbus.py"
 
 # The engine is split across main.qml and its components (DiskCache, ApiHealth,
 # ControlBus, LockScreenSync, …); a guard may live in any of them, so search the
-# wallpaper's QML as one text. config.qml is the settings dialog, not the engine.
+# wallpaper's QML as one text. config.qml and Settings*.qml are the settings dialog, not the engine.
 MAIN="$(mktemp)"
 trap 'rm -f "${MAIN}"' EXIT
 for f in "${ROOT}"/contents/ui/*.qml; do
-    [[ "$(basename "${f}")" == "config.qml" ]] && continue
+    case "$(basename "${f}")" in config.qml|Settings*.qml) continue ;; esac
     cat "${f}" >> "${MAIN}"
 done
 

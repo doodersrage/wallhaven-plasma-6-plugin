@@ -841,6 +841,28 @@ PlasmoidItem {
                         root.sendCommand("search", q);
                 }
             }
+            QtControls2.ToolButton {
+                id: browseButton
+                display: QtControls2.AbstractButton.IconOnly
+                icon.name: "view-grid"
+                text: i18n("Browse results")
+                enabled: !root.dbusOffline && plasmoidSearchField.text.trim() !== ""
+                QtControls2.ToolTip.visible: hovered
+                QtControls2.ToolTip.text: i18n("Browse results and pick one wallpaper")
+                onClicked: browsePopup.search(plasmoidSearchField.text.trim())
+
+                BrowsePopup {
+                    id: browsePopup
+                    parent: browseButton.parent
+                    y: parent.height
+                    width: parent.width
+                    // The API key stays with the wallpaper, so NSFW is never listed here.
+                    sketchy: !!root.statusData.puritySketchy
+                    onPicked: function(wallpaperId) {
+                        root.sendCommand("show", wallpaperId);
+                    }
+                }
+            }
         }
 
         Flow {

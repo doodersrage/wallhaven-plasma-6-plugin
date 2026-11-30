@@ -306,6 +306,12 @@ msgstr ""
 msgid "Browse mode:"
 msgstr ""
 
+msgid "Browse results"
+msgstr ""
+
+msgid "Browse results and pick one wallpaper"
+msgstr ""
+
 msgid "Bug report file:"
 msgstr ""
 
@@ -411,6 +417,9 @@ msgstr ""
 msgid "Clear key:"
 msgstr ""
 
+msgid "Clear learned preferences"
+msgstr ""
+
 msgid "Clear seen history"
 msgstr ""
 
@@ -478,6 +487,9 @@ msgid "Copied tags."
 msgstr ""
 
 msgid "Copied wallpaper ID %1."
+msgstr ""
+
+msgid "Copy command"
 msgstr ""
 
 msgid "Copy debug info"
@@ -567,6 +579,9 @@ msgstr ""
 msgid "Could not parse search response."
 msgstr ""
 
+msgid "Could not reach Wallhaven."
+msgstr ""
+
 msgid "Could not read settings file."
 msgstr ""
 
@@ -642,7 +657,7 @@ msgstr ""
 msgid "D-Bus service offline; can't check."
 msgstr ""
 
-msgid "D-Bus service: offline — run: systemctl --user enable --now wallhaven-dbus.service"
+msgid "D-Bus service: offline (optional; see the setup command above)"
 msgstr ""
 
 msgid "D-Bus service: online"
@@ -813,6 +828,9 @@ msgstr ""
 msgid "Failed to load favorites (%1)."
 msgstr ""
 
+msgid "Favor images that fit this screen"
+msgstr ""
+
 msgid "Favorite on Wallhaven…"
 msgstr ""
 
@@ -874,6 +892,12 @@ msgid "GitHub issue:"
 msgstr ""
 
 msgid "Gold"
+msgstr ""
+
+msgid "Got it: fewer wallpapers like this one."
+msgstr ""
+
+msgid "Got it: more wallpapers like this one."
 msgstr ""
 
 msgid "Gray"
@@ -1056,10 +1080,19 @@ msgstr ""
 msgid "Last sync OK at %1 — %2"
 msgstr ""
 
+msgid "Learned preferences cleared."
+msgstr ""
+
+msgid "Learn from likes:"
+msgstr ""
+
 msgid "Light Gray"
 msgstr ""
 
 msgid "Like (boost these tags)"
+msgstr ""
+
+msgid "Likes and dislikes change the odds instead of editing your tag lists. New results are compared by category and colors, cached ones also by tags. Works with random order. Stays on this computer."
 msgstr ""
 
 msgid "Load API key from KWallet on startup (recommended)"
@@ -1075,6 +1108,9 @@ msgid "Loading next cached wallpaper…"
 msgstr ""
 
 msgid "Loading next wallpaper…"
+msgstr ""
+
+msgid "Loading wallpaper #%1…"
 msgstr ""
 
 msgid "Loading wallpaper #%1 from history…"
@@ -1155,6 +1191,9 @@ msgstr ""
 msgid "Min width:"
 msgstr ""
 
+msgid "Mix several searches instead of using one"
+msgstr ""
+
 msgid "Mode: %1"
 msgstr ""
 
@@ -1183,6 +1222,9 @@ msgid "Monitor map:"
 msgstr ""
 
 msgid "Monitors"
+msgstr ""
+
+msgid "More"
 msgstr ""
 
 msgid "More actions"
@@ -1356,6 +1398,9 @@ msgstr ""
 msgid "No wallpaper loaded yet. Apply Wallhaven as the wallpaper type and wait for the first image."
 msgstr ""
 
+msgid "No wallpapers found."
+msgstr ""
+
 msgid "No wallpapers match your current filters."
 msgstr ""
 
@@ -1380,6 +1425,9 @@ msgstr ""
 msgid "Offline mode applied (playlist / cache only, no network fetches)."
 msgstr ""
 
+msgid "Offline mode: cannot load a new wallpaper."
+msgstr ""
+
 msgid "Offline mode — showing cached wallpaper."
 msgstr ""
 
@@ -1399,6 +1447,9 @@ msgid "Olive"
 msgstr ""
 
 msgid "Omit API key from settings / bug-report exports (recommended)"
+msgstr ""
+
+msgid "One per line: weight|search. 70 and 30 show about 70% and 30%. Search mode only; day/night and weekday searches take priority, and starting a search from the panel turns this off."
 msgstr ""
 
 msgid "On errors:"
@@ -1938,6 +1989,9 @@ msgstr ""
 msgid "Show wallpaper #%1"
 msgstr ""
 
+msgid "Show wallpapers similar to ones you like more often"
+msgstr ""
+
 msgid "Similar wallpapers"
 msgstr ""
 
@@ -2004,6 +2058,15 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
+msgid "Spanned wallpaper: go back on the main (top-left) screen."
+msgstr ""
+
+msgid "Spanned wallpaper: pick it for the main (top-left) screen."
+msgstr ""
+
+msgid "Span screens:"
+msgstr ""
+
 msgid "Speed up Ken Burns panning while music is playing (via MPRIS)"
 msgstr ""
 
@@ -2011,6 +2074,9 @@ msgid "Start D-Bus service"
 msgstr ""
 
 msgid "Storage"
+msgstr ""
+
+msgid "Stretch one wallpaper across all screens"
 msgstr ""
 
 msgid "Swipe the panel widget thumbnail left/right (or use its menu) to like/dislike the current wallpaper's tags."
@@ -2076,6 +2142,9 @@ msgstr ""
 msgid "Test search:"
 msgstr ""
 
+msgid "The optional Wallhaven helper is not running. Search, slideshow and cached wallpapers work without it. It is needed for: panel widget, KRunner and shortcuts, KWallet, lock screen sync, local folders, upscaling and cache cleanup."
+msgstr ""
+
 msgid "This screen:"
 msgstr ""
 
@@ -2106,6 +2175,9 @@ msgstr ""
 msgid "Timing"
 msgstr ""
 
+msgid "Too many requests. Wait a minute and try again."
+msgstr ""
+
 msgid "Top left"
 msgstr ""
 
@@ -2116,6 +2188,9 @@ msgid "Toplist range:"
 msgstr ""
 
 msgid "Top right"
+msgstr ""
+
+msgid "To set it up, run this in a terminal (no sudo):"
 msgstr ""
 
 msgid "Transition:"
@@ -2158,6 +2233,9 @@ msgid "Trip mode on for %1 hour(s) — cache only."
 msgstr ""
 
 msgid "Trip mode: using cached wallpapers."
+msgstr ""
+
+msgid "Turn this on for every screen. The top-left screen chooses the wallpaper, so set its search (an ultrawide ratio works best). Needs the Wallhaven helper; Ken Burns and parallax are off while spanning."
 msgstr ""
 
 msgid "Undo last settings change"
@@ -2386,6 +2464,9 @@ msgid "Weekend search:"
 msgstr ""
 
 msgid "Week schedule:"
+msgstr ""
+
+msgid "Weighted searches:"
 msgstr ""
 
 msgid "Welcome to Wallhaven for Plasma"

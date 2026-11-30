@@ -43,6 +43,26 @@ class ControlFanoutTests(unittest.TestCase):
             self.assertEqual(data.get("query"), "nebula")
             self.assertNotIn("commands", data)
 
+    def test_commands_in_the_same_millisecond_get_increasing_timestamps(self) -> None:
+        # Screens drop a command whose ts is not newer than the last one seen.
+        # "next" to a spanned follower and its "spannext" answer shared one.
+        written: list[dict] = []
+
+        def capture(content: str) -> None:
+            data = json.loads(content)
+            written.extend(data.get("commands") or [data])
+
+        with mock.patch.object(self.mod, "write_control_file", side_effect=capture), \
+                mock.patch.object(self.mod, "list_sync_groups", return_value=["A", "B", "C"]), \
+                mock.patch.object(self.mod.time, "time", return_value=time.time() + 60):
+            self.mod.write_command("next", "DP-2")
+            self.mod.write_command("spannext", "span", "DP-2")
+            self.mod.write_command_fanout("next", "default")
+            self.mod.write_command("spannext", "span", "DP-2")
+        stamps = [entry["ts"] for entry in written]
+        self.assertEqual(len(stamps), 6)
+        self.assertEqual(stamps, sorted(set(stamps)), "timestamps must strictly increase")
+
     def test_default_non_nav_targets_primary_screen(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cache = Path(tmp)

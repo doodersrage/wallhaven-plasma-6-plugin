@@ -45,6 +45,86 @@ function testPurityQuery() {
     assert(!p.sfw && !p.sketchy && !p.nsfw, "unknown yields nothing");
 }
 
+function testInitialCacheFileNamespace() {
+    var used = { ids: ["", "abc123"] };
+    assert(Wallhaven.initialCacheFileNamespace(used, "DP-1", "x1") === "DP-1", "existing files keep the screen name");
+    assert(Wallhaven.initialCacheFileNamespace(used, "", "x1") === "", "undecided until the screen is known");
+    assert(Wallhaven.initialCacheFileNamespace({ ids: [] }, "", "x1") === "wx1", "new configs get their own name");
+    assert(Wallhaven.initialCacheFileNamespace({ ids: [] }, "DP-1", "x1") === "wx1", "not shared through the connector");
+}
+
+function testHelperSetupCommand() {
+    assert(Wallhaven.helperSetupCommand("/usr/share/plasma/x/tools/install-helper.sh").indexOf("systemctl") === 0,
+        "distro package enables its unit");
+    assert(Wallhaven.helperSetupCommand("/home/a b/it's/x.sh") === "bash '/home/a b/it'\\''s/x.sh'", "quoted path");
+}
+
+function testWeightedSearches() {
+    var list = Wallhaven.parseWeightedSearches("70|landscape\n30% | space art\n\nplain query\n0|never\n|broken");
+    assert(list.length === 3, "valid lines only, got " + JSON.stringify(list));
+    assert(list[1].weight === 30 && list[1].query === "space art", "percent sign and spaces");
+    assert(list[2].weight === 1, "no weight means 1");
+    var two = list.slice(0, 2);
+    assert(Wallhaven.pickWeightedSearch(two, 0.69) === "landscape", "first 70%");
+    assert(Wallhaven.pickWeightedSearch(two, 0.71) === "space art", "last 30%");
+    assert(Wallhaven.pickWeightedSearch(two, 0.1, "landscape") === "space art", "avoids a dead search");
+    assert(Wallhaven.pickWeightedSearch([two[0]], 0.1, "landscape") === "landscape", "unless it is the only one");
+    var cfg = { WeightedSearchesEnabled: true, BrowseMode: "search", WeightedSearches: "1|a" };
+    assert(Wallhaven.weightedSearchesFor(cfg).length === 1, "active in search mode");
+    cfg.ScheduleEnabled = true;
+    assert(Wallhaven.weightedSearchesFor(cfg).length === 0, "schedules win");
+    assert(Wallhaven.getEffectiveSearchText({ SearchText: "x", ActiveWeightedSearch: "space" }) === "space", "used as search");
+}
+
+function testTasteProfile() {
+    var red = { category: "general", colors: ["#cc0000"] };
+    var blue = { category: "anime", colors: ["#0066cc"] };
+    var raw = "";
+    for (var i = 0; i < 5; i++) {
+        raw = Wallhaven.recordTaste(raw, red, "", true);
+        raw = Wallhaven.recordTaste(raw, blue, "", false);
+    }
+    var profile = Wallhaven.parseTasteProfile(raw);
+    var liked = Wallhaven.tasteWeight(profile, red, "");
+    var disliked = Wallhaven.tasteWeight(profile, blue, "");
+    assert(liked > 1.5 && liked <= 4, "liked is preferred: " + liked);
+    assert(disliked < 0.7 && disliked >= 0.25, "disliked is rarer but possible: " + disliked);
+    assert(Wallhaven.tasteWeight(profile, { category: "people" }, "") === 1, "unknown is neutral");
+    assert(Object.keys(Wallhaven.parseTasteProfile("not json")).length === 0, "bad data is ignored");
+    assert(Wallhaven.pickWeightFn({ LearnFromLikes: false }, {}) === undefined, "off by default");
+    for (i = 0; i < 400; i++) {
+        raw = Wallhaven.recordTaste(raw, { colors: ["#" + i] }, "", true);
+    }
+    profile = Wallhaven.parseTasteProfile(raw);
+    assert(Object.keys(profile).length <= 300, "bounded size");
+    assert(profile["color:#cc0000"], "keeps the best-known features");
+}
+
+function testSpanLayout() {
+    var screens = [
+        { name: "DP-2", x: 1920, y: 0, width: 2560, height: 1440 },
+        { name: "DP-1", x: 0, y: 200, width: 1920, height: 1080 },
+    ];
+    var l = Wallhaven.spanLayout(screens, "DP-2");
+    assert(l.x === 1920 && l.y === 0 && l.width === 4480 && l.height === 1440, "geometry " + JSON.stringify(l));
+    assert(l.leader === "DP-1", "leftmost screen leads");
+    assert(Wallhaven.spanLayout([screens[0]], "DP-2") === null, "one screen: nothing to span");
+    assert(Wallhaven.spanLayout(screens, "") === null, "unknown screen");
+    var mirrored = [{ name: "A", x: 0, y: 0, width: 100, height: 50 }, { name: "B", x: 0, y: 0, width: 100, height: 50 }];
+    assert(Wallhaven.spanLayout(mirrored, "B") === null, "mirrored screens do not span");
+}
+
+function testSpanMessages() {
+    assert(Wallhaven.parseSpanMessage('{"id":"abc123","url":"https://w.wallhaven.cc/full/a.jpg"}').id === "abc123", "remote");
+    assert(Wallhaven.parseSpanMessage('{"id":"a","url":"file:///home/u/.cache/x.jpg"}'), "local image");
+    ["https://evil.example/wallhaven.cc/a.jpg", "https://wallhaven.cc.evil.example/a.jpg", "file:///etc/passwd"].forEach(function(url) {
+        assert(Wallhaven.parseSpanMessage(JSON.stringify({ id: "a", url: url })) === null, "rejects " + url);
+    });
+    assert(Wallhaven.parseSpanMessage("{bad") === null, "rejects junk");
+    assert(Wallhaven.controlCommandTargetsGroup("span", "DP-2", "DP-2", "spanshow"), "reaches every screen");
+    assert(!Wallhaven.controlCommandTargetsGroup("span", "DP-2", "DP-2", "search"), "only for span messages");
+}
+
 function testSimilarSearch() {
     assert(Wallhaven.buildSimilarSearchQuery("abc12") === "like:abc12", "similar query");
 }
@@ -1020,6 +1100,12 @@ function testPathHelpers() {
     testV35Helpers,
     testIdListEmptyJson,
     testPurityQuery,
+    testInitialCacheFileNamespace,
+    testHelperSetupCommand,
+    testWeightedSearches,
+    testTasteProfile,
+    testSpanLayout,
+    testSpanMessages,
 ].forEach(function(run) {
     run();
 });

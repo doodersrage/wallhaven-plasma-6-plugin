@@ -303,6 +303,8 @@ Window {
                 searchText: w.configuration.SearchText,
                 statusMessage: w.statusMessage,
                 tagFavorites: w.configuration.TagFavoritesJson,
+                areaWidth: w.imageAreaWidth,
+                spanFollowing: w.spanFollowing,
             }));
         }
     }
@@ -373,9 +375,40 @@ Window {
                 return;
             win.lastCallTs = call.ts;
             try {
+                var result = null;
                 if (call.fn === "__setDialog")
                     dialogLoader.item[call.args[0]] = call.args[1];
-                console.log("HARNESS-CALL " + call.ts + " null");
+                if (call.fn === "__formWidths") {
+                    // Widest FormLayout (hidden tabs included: they share their width).
+                    var widest = 0, forms = 0;
+                    var visit = function(item) {
+                        if (item.twinFormLayouts !== undefined && item.wideMode !== undefined) {
+                            forms++;
+                            widest = Math.max(widest, item.implicitWidth);
+                        }
+                        for (var c = 0; c < item.children.length; c++)
+                            visit(item.children[c]);
+                    };
+                    visit(dialogLoader.item);
+                    result = { forms: forms, widest: widest };
+                }
+                if (call.fn === "__toggleAll") {
+                    // Plasma reads and writes cfg_* on the root only: each switch must
+                    // follow a write there and keep it.
+                    var dialog = dialogLoader.item;
+                    result = { checked: 0, broken: [] };
+                    for (var key in dialog) {
+                        if (key.indexOf("cfg_") !== 0 || typeof dialog[key] !== "boolean")
+                            continue;
+                        var before = dialog[key];
+                        dialog[key] = !before;
+                        if (dialog[key] !== !before)
+                            result.broken.push(key);
+                        dialog[key] = before;
+                        result.checked++;
+                    }
+                }
+                console.log("HARNESS-CALL " + call.ts + " " + JSON.stringify(result));
             } catch (err) {
                 console.log("HARNESS-CALL-ERROR " + call.ts + " " + err);
             }
@@ -1045,7 +1078,12 @@ class NoHelperTests(RuntimeBase):
 
 
 class FakeWallhaven(threading.Thread):
-    """wallhaven.cc on localhost: one search result and its image."""
+    """wallhaven.cc on localhost: one search result and its image.
+
+    With `per_query`, a search for "foo" returns foo00..foo05 instead.
+    """
+
+    per_query = False
 
     WALLPAPER_ID = "zz9fake"
 
@@ -1065,7 +1103,19 @@ class FakeWallhaven(threading.Thread):
                 self.end_headers()
 
             def do_GET(self) -> None:
-                if self.path.startswith("/api/v1/search"):
+                if self.path.startswith("/api/v1/search") and owner.per_query:
+                    from urllib.parse import parse_qs, urlparse
+                    query = parse_qs(urlparse(self.path).query).get("q", [""])[0]
+                    owner.queries.append(query)
+                    body = json.dumps({
+                        "data": [owner.record(f"{query}{n:02d}") for n in range(6)] if query != "empty" else [],
+                        "meta": {"current_page": 1, "last_page": 1, "per_page": 24, "total": 6},
+                    }).encode()
+                    ctype = "application/json"
+                elif self.path.startswith("/api/v1/w/"):
+                    body = json.dumps({"data": owner.record(self.path.split("/")[4].split("?")[0])}).encode()
+                    ctype = "application/json"
+                elif self.path.startswith("/api/v1/search"):
                     wid = owner.WALLPAPER_ID
                     img = f"{owner.base}/full/{wid}.png"
                     body = json.dumps({"data": [{
@@ -1087,6 +1137,17 @@ class FakeWallhaven(threading.Thread):
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+        self.queries: list[str] = []
+
+    def record(self, wid: str) -> dict:
+        img = f"{self.base}/full/{wid}.png"
+        return {
+            "id": wid, "url": f"{self.base}/w/{wid}", "path": img, "dimension_x": 320, "dimension_y": 180,
+            "resolution": "320x180", "ratio": "1.78", "category": "general", "purity": "sfw",
+            "colors": ["#1e8cc8"], "file_type": "image/png", "tags": [],
+            "thumbs": {"large": img, "original": img, "small": img},
+        }
 
     def run(self) -> None:
         self.server.serve_forever()
@@ -1142,7 +1203,7 @@ class NoHelperOnlineRestartTests(RuntimeBase):
         )
         # Give the disk-cache save and the debounced config write time to run.
         self.pump(5)
-        keys = ["DiskCacheIndexJson", "PreviewWallpaperId", "CacheNamespace"]
+        keys = ["DiskCacheIndexJson", "PreviewWallpaperId", "CacheNamespace", "CacheFileNamespace", "PreviewImage"]
         saved = self.call("__get", *keys)
         cached = sorted(p.name for p in self.cache.glob("wallhaven-cache-*"))
         self.assertTrue(cached, "nothing written to the disk cache\n" + self.qml.tail(60))
@@ -1163,6 +1224,219 @@ class NoHelperOnlineRestartTests(RuntimeBase):
         )
         self.assertEqual(self.qml.state()["currentWallpaperId"], wid)
         self.assertTrue(self.qml.state()["currentUrl"].startswith("file://"), self.qml.state())
+
+
+class OnlineFeatureTests(RuntimeBase):
+    """Weighted searches, learning from likes and showing a picked wallpaper."""
+
+    config_overrides = dict(
+        WallpaperRuntimeTests.config_overrides,
+        ApiKey="", UseKWalletForApiKey=False, OfflineOnlyMode=False, DiskCacheIndexJson="",
+        SyncLockScreen=False, SyncAdvanceEnabled=False, SearchText="unused", DedupEnabled=False,
+        WeightedSearchesEnabled=True, WeightedSearches="50|alpha\n50|bravo\n20|empty",
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.fake = FakeWallhaven()
+        cls.fake.per_query = True
+        cls.fake.start()
+        for key in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"):
+            cls.env.pop(key, None)
+        cls.prepare_stubs()
+        shutil.copytree(ROOT / "contents", cls.tmp / "contents")
+        for path in list((cls.tmp / "contents").rglob("*.qml")) + list((cls.tmp / "contents").rglob("*.js")):
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace("https://th.wallhaven.cc", cls.fake.base)
+                            .replace("https://w.wallhaven.cc", cls.fake.base)
+                            .replace("https://wallhaven.cc", cls.fake.base), encoding="utf-8")
+        cls.start_wallpaper(cls.tmp / "contents" / "ui")
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.fake.stop()
+        super().tearDownClass()
+
+    def current(self) -> str:
+        return str(self.qml.state().get("currentWallpaperId") or "")
+
+    def test_1_searches_are_mixed_per_wallpaper(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        self.assertTrue(self.wait_for(lambda: self.current()[:5] in ("alpha", "bravo"), 20), self.qml.tail(40))
+        shown = [self.current()[:5]]
+        for _ in range(24):
+            self.send("next")
+            self.pump(0.5)
+            shown.append(self.current()[:5])
+        self.assertEqual(set(shown), {"alpha", "bravo"}, shown)
+        switches = sum(a != b for a, b in zip(shown, shown[1:]))
+        self.assertGreater(switches, 3, f"not mixed per wallpaper: {shown}")
+        self.assertNotIn("unused", self.fake.queries)
+        self.assert_no_qml_errors()
+
+    def test_2_show_displays_the_picked_wallpaper(self) -> None:
+        before = self.call("__get", "SearchText", "WeightedSearchesEnabled")
+        self.send("show", "pick42")
+        self.assertTrue(self.wait_for(lambda: self.current() == "pick42", 10), self.qml.tail(30))
+        self.assertEqual(self.call("__get", "SearchText", "WeightedSearchesEnabled"), before)
+        self.send("show", "../../etc")
+        self.pump(1)
+        self.assertEqual(self.current(), "pick42", "an invalid id must be ignored")
+
+    def test_3_likes_are_learned_without_touching_the_search(self) -> None:
+        self.call("__config", {"LearnFromLikes": True})
+        self.send("like")
+        self.assertTrue(self.wait_for(
+            lambda: "category:general" in self.call("__get", "TasteProfileJson")["TasteProfileJson"], 10))
+        saved = self.call("__get", "TagFavoritesJson", "TasteProfileJson")
+        self.assertIn("color:#1e8cc8", saved["TasteProfileJson"])
+        self.assertIn(saved["TagFavoritesJson"] or "[]", ("[]", ""))
+        self.assertEqual(self.current(), "pick42", "a like must keep the wallpaper")
+        self.call("resetTasteProfile")
+        self.assertEqual(self.call("__get", "TasteProfileJson")["TasteProfileJson"], "{}")
+
+    def test_4_an_explicit_search_wins(self) -> None:
+        self.send("search", "charlie")
+        self.assertTrue(self.wait_for(lambda: self.current().startswith("charlie"), 10), self.qml.tail(30))
+        self.assert_no_qml_errors()
+
+
+class SpanTests(RuntimeBase):
+    """Two screens (one wallpaper process each) spanning one wallpaper."""
+
+    config_overrides = dict(
+        WallpaperRuntimeTests.config_overrides,
+        ApiKey="", UseKWalletForApiKey=False, SyncLockScreen=False, SyncAdvanceEnabled=False,
+        SpanScreens=True, CacheFileNamespace=NAMESPACE, KenBurnsEnabled=True,
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.seed_cache()
+        screens = [{"name": f"DP-{n + 1}", "x": 1280 * n, "y": 0, "width": 1280, "height": 720,
+                    "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1} for n in range(2)]
+        screen_file = cls.tmp / "screens.json"
+        screen_file.write_text(json.dumps({"screens": screens}), encoding="utf-8")
+        cls.env["QT_QPA_PLATFORM"] = f"offscreen:configfile={screen_file}"
+        shutil.copytree(ROOT / "contents", cls.tmp / "contents")
+        span = cls.tmp / "contents" / "ui" / "Span.qml"
+        text = span.read_text(encoding="utf-8")
+        fast = text.replace("heartbeatMs: 60000", "heartbeatMs: 1000").replace("timeoutMs: 150000", "timeoutMs: 5000")
+        assert fast != text
+        span.write_text(fast, encoding="utf-8")
+        cls.screens: list[QmlProcess] = []
+        for n in range(2):
+            cls.prepare_stubs()
+            config = json.loads(cls.config_file.read_text(encoding="utf-8"))
+            config["SyncAdvanceGroup"] = f"DP-{n + 1}"
+            config_file = cls.tmp / f"config-{n}.json"
+            config_file.write_text(json.dumps(config), encoding="utf-8")
+            calls = cls.tmp / f"calls-{n}.json"
+            calls.write_text("", encoding="utf-8")
+            harness = cls.tmp / f"span-harness-{n}.qml"
+            harness.write_text((WALLPAPER_HARNESS % {
+                "main_url": (cls.tmp / "contents" / "ui" / "main.qml").as_uri(), "call_url": calls.as_uri(),
+            }).replace("visible: true", f"visible: true\n    screen: Qt.application.screens[{n}]\n    x: {1280 * n}", 1),
+                encoding="utf-8")
+            cls.screens.append(QmlProcess(
+                [QML_HOST_PYTHON, str(QML_HOST), str(harness), str(cls.stubs), str(config_file)], cls.env))
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        for screen in cls.screens:
+            screen.stop()
+        super().tearDownClass()
+
+    def test_span(self) -> None:
+        left, right = self.screens
+
+        def spanning() -> bool:
+            a, b = left.state(), right.state()
+            return (a.get("areaWidth") == b.get("areaWidth") == 2560 and a["currentUrl"] == b["currentUrl"]
+                    and a["visible"] is True and b["visible"] is True)
+
+        detail = lambda: f"{left.state()}\n{right.state()}\n{left.tail(15)}\n{right.tail(15)}"  # noqa: E731
+        self.assertTrue(self.wait_for(spanning, 30), detail())
+        self.assertIs(left.state()["spanFollowing"], False)
+        self.assertIs(right.state()["spanFollowing"], True)
+        # Next on either screen moves both to the same new wallpaper.
+        for group in ("DP-1", "DP-2"):
+            self.pump(2)
+            before = left.state()["currentUrl"]
+            self.iface.CommandInGroup("next", group)
+            self.assertTrue(
+                self.wait_for(lambda: left.state()["currentUrl"] != before and spanning(), 10),
+                f"next on {group}: " + detail(),
+            )
+        # Without its leader, the other screen goes back to a normal wallpaper.
+        left.stop()
+        self.assertTrue(self.wait_for(lambda: right.state().get("areaWidth") == 1280, 20), right.state())
+        self.assertIs(right.state()["spanFollowing"], False)
+        self.assertFalse(left.errors() + right.errors(), "\n".join(left.errors() + right.errors()))
+
+
+class CacheNamespaceChangeTests(RuntimeBase):
+    """The cache file namespace is wrong at start and becomes right a moment later.
+
+    Plasma can create the wallpaper before it is in a window, when Screen.name is
+    still empty. A valid cache entry must not be dropped because of that.
+    """
+
+    start_service = False
+    config_overrides = dict(
+        WallpaperRuntimeTests.config_overrides,
+        ApiKey="", UseKWalletForApiKey=False, CacheNamespace="early-name",
+        PreviewWallpaperId=CACHE_IDS[0],
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.seed_cache()  # files are stored under NAMESPACE, not "early-name"
+        cls.prepare_stubs()
+        cls.start_wallpaper()
+
+    def test_entries_survive_a_late_namespace(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        self.call("__config", {"CacheNamespace": NAMESPACE})
+        self.assertTrue(
+            self.wait_for(lambda: self.qml.state().get("visible") is True, 20),
+            f"blank desktop: {self.qml.state()}\n" + self.qml.tail(40),
+        )
+        index = json.loads(self.call("__get", "DiskCacheIndexJson")["DiskCacheIndexJson"])
+        self.assertEqual([i for i in index["ids"] if i], CACHE_IDS, "valid cache entries were evicted")
+
+
+class PreviewFallbackTests(RuntimeBase):
+    """Nothing in the cache and no network: the last preview beats a blank desktop."""
+
+    start_service = False
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.preview = cls.cache / "wallhaven-preview-old.png"
+        cls.preview.write_bytes(png_bytes(480, 270, (90, 90, 160)))
+        cls.config_overrides = dict(
+            WallpaperRuntimeTests.config_overrides,
+            ApiKey="", UseKWalletForApiKey=False, DiskCacheIndexJson="",
+            PreviewImage=cls.preview.as_uri(), PreviewWallpaperId="gone99",
+        )
+        cls.prepare_stubs()
+        cls.start_wallpaper()
+
+    def test_preview_is_shown_and_not_cached(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 20), self.qml.tail())
+        self.assertTrue(
+            self.wait_for(lambda: self.qml.state().get("visible") is True, 15),
+            f"blank desktop: {self.qml.state()}\n" + self.qml.tail(40),
+        )
+        self.pump(5)
+        self.assertEqual(self.qml.state()["currentUrl"], self.preview.as_uri())
+        self.assertFalse(list(self.cache.glob("wallhaven-cache-*")), "the preview must not enter the cache")
+        self.assert_no_qml_errors()
 
 
 class SettingsDialogRuntimeTests(RuntimeBase):
@@ -1210,6 +1484,104 @@ class SettingsDialogRuntimeTests(RuntimeBase):
         self.pump(1.0)
         if os.environ.get("WALLHAVEN_TEST_DUMP_LOG") == "1":
             print(self.qml.tail(200))
+        self.assert_no_qml_errors()
+
+
+    def test_forms_fit_the_settings_window(self) -> None:
+        # A FormLayout is as wide as its widest item, and a wrapping Label counts
+        # with its text on one line. Fields wider than the window make Kirigami
+        # scroll the page sideways whenever one of them gets focus.
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 30), self.qml.tail())
+        for mode in ("simple", "advanced"):
+            self.call("__setDialog", "cfg_SettingsUiMode", mode)
+            self.pump(0.5)
+            result = self.call("__formWidths")
+            self.assertGreaterEqual(result["forms"], 7, result)
+            self.assertLess(result["widest"], 760, f"{mode}: use settings.helpTextWidth on wide items")
+        loops = [line for line in self.qml.lines if "Binding loop" in line]
+        self.assertFalse(loops, "\n".join(loops))
+
+    def test_every_switch_is_wired_through_to_its_tab(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.has("HARNESS-READY"), 30), self.qml.tail())
+        result = self.call("__toggleAll")
+        self.assertGreater(result["checked"], 40)
+        self.assertEqual(result["broken"], [])
+
+
+BROWSE_HARNESS = """import QtQuick
+import QtQuick.Window
+import "%(ui_url)s"
+
+Window {
+    id: win
+    visible: true
+    width: 480
+    height: 420
+    property string pickedId: ""
+
+    function i18n(text) {
+        var out = String(text);
+        for (var i = 1; i < arguments.length; i++)
+            out = out.split("%%" + i).join(String(arguments[i]));
+        return out;
+    }
+
+    Item {
+        id: area
+        anchors.fill: parent
+        BrowsePopup {
+            id: popup
+            apiBase: "%(api)s"
+            width: area.width
+            onPicked: function(id) { win.pickedId = id; }
+            Component.onCompleted: search("delta")
+        }
+    }
+
+    Timer {
+        interval: 200
+        running: true
+        repeat: true
+        onTriggered: {
+            console.log("HARNESS-STATE " + JSON.stringify({ count: popup.count, message: popup.message, busy: popup.busy }));
+        }
+    }
+}
+"""
+
+
+class BrowsePopupTests(RuntimeBase):
+    """The panel's visual search, against the fake wallhaven.cc."""
+
+    start_service = False
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.fake = FakeWallhaven()
+        cls.fake.per_query = True
+        cls.fake.start()
+        for key in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"):
+            cls.env.pop(key, None)
+        cls.prepare_stubs()
+        harness = cls.tmp / "browse-harness.qml"
+        harness.write_text(BROWSE_HARNESS % {
+            "ui_url": (ROOT / "plasmoid" / "contents" / "ui").as_uri(),
+            "api": cls.fake.base + "/api/v1/search",
+        }, encoding="utf-8")
+        cls.qml = QmlProcess(
+            [QML_HOST_PYTHON, str(QML_HOST), str(harness), str(cls.stubs), str(cls.config_file)], cls.env)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.fake.stop()
+        super().tearDownClass()
+
+    def test_results_are_listed(self) -> None:
+        self.assertTrue(self.wait_for(lambda: self.qml.state().get("count") == 6, 15), self.qml.tail(40))
+        self.assertEqual(self.qml.state()["message"], "")
+        self.assertEqual(self.fake.queries, ["delta"], "exactly one request per search")
+        self.pump(2)
         self.assert_no_qml_errors()
 
 

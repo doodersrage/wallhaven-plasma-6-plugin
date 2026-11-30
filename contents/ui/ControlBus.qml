@@ -126,6 +126,8 @@ Item {
                 host.snapshotSettingsForUndo();
                 host.configuration.BrowseMode = "search";
                 host.configuration.SearchText = cmd.query;
+                // An explicit search would otherwise be ignored.
+                host.configuration.WeightedSearchesEnabled = false;
                 host.configuration.WallpaperOfDayEnabled = false;
                 host.recordSearchHistory(cmd.query);
                 host.scheduleConfigWrite();
@@ -164,6 +166,14 @@ Item {
             if (cmd.query) {
                 host.showHistoryWallpaper(cmd.query);
             }
+            break;
+        case "show":
+            host.showWallpaperById(cmd.query);
+            break;
+        case "spanshow":
+        case "spanhello":
+        case "spannext":
+            host.handleSpanCommand(cmd.cmd, cmd.query);
             break;
         case "pin":
             if (host.currentWallpaperId && host.currentWallpaperId !== "wallpaper") {

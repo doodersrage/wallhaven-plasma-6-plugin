@@ -547,6 +547,10 @@ function isLockSyncPrimaryWinner(myName, myVirtualX, myVirtualY, screens) {
 
 function controlCommandTargetsGroup(cmdGroup, myGroup, myScreen, cmdName) {
     cmdGroup = String(cmdGroup || "default");
+    // Span messages are one write for all screens; each decides if it takes part.
+    if (cmdGroup === "span" && /^span(show|hello|next)$/.test(String(cmdName || ""))) {
+        return true;
+    }
     myGroup = String(myGroup || "default");
     myScreen = String(myScreen || "");
     if (cmdGroup === myGroup) {
@@ -839,7 +843,8 @@ var EXPORTABLE_SETTINGS_KEYS = [
     "ScrubSecretsOnExport", "SmartOfflineEnabled", "SmartOfflineDayAware",
     "LocalFolderMaxDepth", "LocalFolderExclude", "LocalPlaylistsJson",
     "OfflineTagQuery", "DiskCacheMaxMb", "CacheWarmCount", "NotifyWithActions",
-    "SavedSearchesJson",
+    "SavedSearchesJson", "WeightedSearchesEnabled", "WeightedSearches",
+    "LearnFromLikes", "SpanScreens",
 ];
 
 // Fields captured when saving/applying search presets or sync-group profiles.
@@ -1159,6 +1164,14 @@ function pickSmartCachedId(index, cfg, cursor, seenIds) {
     if (!(cfg && cfg.SmartOfflineEnabled)) {
         if (cfg && cfg.LocalSortings === "random") {
             var randomId = pool[(Math.random() * pool.length) | 0];
+            if (cfg.LearnFromLikes) {
+                var taste = parseTasteProfile(cfg.TasteProfileJson);
+                var order = pool.map(function(id, idx) { return idx; });
+                randomId = pool[pickWeightedIndex(order, pool, function(id) {
+                    var category = index.categories && index.categories[id];
+                    return tasteWeight(taste, { category: category || "" }, diskCacheTagsForId(index, id));
+                })];
+            }
             return { id: randomId, cursor: Math.max(0, ids.indexOf(randomId)) };
         }
         var next = ((cursor || 0) + 1) % ids.length;
@@ -1257,7 +1270,7 @@ function searchDedupeFingerprint(cfg) {
 }
 
 function pluginVersion() {
-    return "3.7.1";
+    return "3.8.0";
 }
 
 function buildPresetFromConfig(name, cfg) {
@@ -1738,6 +1751,198 @@ function sanitizeCacheNamespace(raw) {
     return ns;
 }
 
+// Shell command that gets the D-Bus helper running, given where this package
+// would keep install-helper.sh.
+function helperSetupCommand(scriptPath) {
+    var path = String(scriptPath || "");
+    if (!path || path.indexOf("/usr/") === 0) {
+        return "systemctl --user enable --now wallhaven-dbus.service";
+    }
+    return "bash '" + path.replace(/'/g, "'\\''") + "'";
+}
+
+// ---- weighted searches: one "weight|query" per line ----
+
+function parseWeightedSearches(text) {
+    var out = [];
+    var lines = String(text || "").split("\n");
+    for (var i = 0; i < lines.length && out.length < 20; i++) {
+        var m = /^\s*(\d{1,4})\s*%?\s*\|\s*(.+?)\s*$/.exec(lines[i]);
+        var query = m ? m[2] : lines[i].trim();
+        var weight = m ? parseInt(m[1], 10) : 1;
+        if (query && query.indexOf("|") !== 0 && weight > 0) {
+            out.push({ weight: weight, query: query });
+        }
+    }
+    return out;
+}
+
+// The searches to mix, or [] when another rule already decides the search.
+function weightedSearchesFor(cfg) {
+    if (!cfg || !cfg.WeightedSearchesEnabled || cfg.BrowseMode !== "search"
+            || cfg.TimeOfDayEnabled || cfg.ScheduleEnabled) {
+        return [];
+    }
+    return parseWeightedSearches(cfg.WeightedSearches);
+}
+
+// roll is 0..1. `avoid` skips a search that just returned nothing.
+function pickWeightedSearch(entries, roll, avoid) {
+    var pool = (entries || []).filter(function(e) { return e.query !== avoid; });
+    if (!pool.length) {
+        pool = entries || [];
+    }
+    var total = 0;
+    var i;
+    for (i = 0; i < pool.length; i++) {
+        total += pool[i].weight;
+    }
+    var at = roll * total;
+    for (i = 0; i < pool.length; i++) {
+        at -= pool[i].weight;
+        if (at < 0) {
+            return pool[i].query;
+        }
+    }
+    return pool.length ? pool[pool.length - 1].query : "";
+}
+
+// ---- learning from likes: local counts per feature, {feature: [likes, dislikes]} ----
+
+var TASTE_MAX_FEATURES = 300;
+
+function parseTasteProfile(raw) {
+    var out = {};
+    try {
+        var parsed = JSON.parse(raw || "{}");
+        for (var key in parsed) {
+            var v = parsed[key];
+            if (Array.isArray(v) && v.length === 2 && v[0] >= 0 && v[1] >= 0) {
+                out[key] = [Number(v[0]) || 0, Number(v[1]) || 0];
+            }
+        }
+    } catch (e) {
+        return {};
+    }
+    return out;
+}
+
+// Search results carry a category and colors but no tags, so those two are what
+// ranks new results; tags only help with cached wallpapers.
+function tasteFeatures(wallpaper, tags) {
+    var out = [];
+    var category = String((wallpaper && wallpaper.category) || "").toLowerCase();
+    if (category && category !== "cached") {
+        out.push("category:" + category);
+    }
+    var colors = (wallpaper && wallpaper.colors) || [];
+    for (var i = 0; i < colors.length && i < 5; i++) {
+        out.push("color:" + String(colors[i]).toLowerCase());
+    }
+    var list = tagsStringToBlocklistTags(String(tags || ""), 10);
+    for (var t = 0; t < list.length; t++) {
+        out.push("tag:" + String(list[t]).toLowerCase());
+    }
+    return out;
+}
+
+function recordTaste(raw, wallpaper, tags, liked) {
+    var profile = parseTasteProfile(raw);
+    tasteFeatures(wallpaper, tags).forEach(function(feature) {
+        var entry = profile[feature] || [0, 0];
+        entry[liked ? 0 : 1]++;
+        profile[feature] = entry;
+    });
+    var keys = Object.keys(profile);
+    if (keys.length > TASTE_MAX_FEATURES) {
+        keys.sort(function(a, b) {
+            return (profile[b][0] + profile[b][1]) - (profile[a][0] + profile[a][1]);
+        });
+        keys.slice(TASTE_MAX_FEATURES).forEach(function(key) { delete profile[key]; });
+    }
+    return JSON.stringify(profile);
+}
+
+// 0.25 (disliked) .. 1 (unknown) .. 4 (liked). Never 0: a preference, not a filter.
+function tasteWeight(profile, wallpaper, tags) {
+    var sum = 0;
+    var known = 0;
+    tasteFeatures(wallpaper, tags).forEach(function(feature) {
+        var entry = profile[feature];
+        if (entry) {
+            // +2 keeps a single rating from counting as certainty.
+            sum += (entry[0] - entry[1]) / (entry[0] + entry[1] + 2);
+            known++;
+        }
+    });
+    return known ? Math.pow(4, sum / known) : 1;
+}
+
+// ---- one wallpaper across all screens ----
+
+// screens: [{name, x, y, width, height}]. Returns the whole desktop's size, this
+// screen's offset in it and the leader (top-left screen), or null when there is
+// nothing to span.
+function spanLayout(screens, myName) {
+    var me = null;
+    var leader = null;
+    var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (var i = 0; i < (screens || []).length; i++) {
+        var s = screens[i];
+        if (!s || !s.name || !(s.width > 0) || !(s.height > 0)) {
+            continue;
+        }
+        if (s.name === myName) {
+            me = s;
+        }
+        if (!leader || s.x < leader.x || (s.x === leader.x && s.y < leader.y)) {
+            leader = s;
+        }
+        left = Math.min(left, s.x);
+        top = Math.min(top, s.y);
+        right = Math.max(right, s.x + s.width);
+        bottom = Math.max(bottom, s.y + s.height);
+    }
+    if (!me || (me.width === right - left && me.height === bottom - top)) {
+        return null;
+    }
+    return {
+        x: me.x - left, y: me.y - top,
+        width: right - left, height: bottom - top,
+        leader: leader.name,
+    };
+}
+
+// {id, url} announced by the leader; null for anything else.
+function parseSpanMessage(raw) {
+    try {
+        var msg = JSON.parse(raw);
+        var id = String(msg.id || "");
+        var url = String(msg.url || "");
+        if (/^https:\/\/([a-z0-9-]+\.)?wallhaven\.cc\//.test(url)
+                || /^file:\/\/\/.+\.(jpe?g|png|webp|avif|bmp)$/i.test(url)) {
+            return { id: id, url: url };
+        }
+    } catch (e) {
+    }
+    return null;
+}
+
+function isWallpaperId(id) {
+    return /^[a-z0-9]{4,10}$/i.test(String(id || ""));
+}
+
+// First value of CacheFileNamespace; "" when it cannot be decided yet.
+// Before 3.8 cache files were named after the screen, so a config that already
+// has entries keeps that name. A new one gets its own, which no other
+// wallpaper (another activity, a swapped connector) can end up sharing.
+function initialCacheFileNamespace(index, screenName, randomPart) {
+    if (listCachedIds(index).length > 0) {
+        return sanitizeCacheNamespace(screenName);
+    }
+    return sanitizeCacheNamespace("w" + randomPart);
+}
+
 function diskCacheFileName(slot, namespace) {
     var n = Math.max(0, parseInt(slot, 10) || 0);
     var padded = n < 10 ? ("0" + n) : String(n);
@@ -2083,6 +2288,8 @@ function getEffectiveSearchText(cfg) {
         base = isDay ? (cfg.DaySearch || "") : (cfg.NightSearch || "");
     } else if (cfg.ScheduleEnabled) {
         base = isWeekend() ? (cfg.WeekendSearch || "") : (cfg.WeekdaySearch || "");
+    } else if (cfg.ActiveWeightedSearch) {
+        base = cfg.ActiveWeightedSearch;
     } else {
         base = cfg.SearchText || "";
     }
@@ -3381,6 +3588,18 @@ function resolutionWeightFn(cfg, state) {
     };
 }
 
+// Every reason to prefer one result over another, combined for pickRandomIndex.
+function pickWeightFn(cfg, state) {
+    var sharp = resolutionWeightFn(cfg, state);
+    if (!cfg || !cfg.LearnFromLikes) {
+        return sharp;
+    }
+    var profile = parseTasteProfile(cfg.TasteProfileJson);
+    return function (wallpaper) {
+        return (sharp ? sharp(wallpaper) : 1) * tasteWeight(profile, wallpaper, "");
+    };
+}
+
 function findNextWallpaper(cfg, state, wallpapers) {
     var pageLength = wallpapers.length;
     if (!pageLength) {
@@ -3399,7 +3618,7 @@ function findNextWallpaper(cfg, state, wallpapers) {
             state.seenIds,
             cfg.DedupEnabled,
             blockedIds,
-            resolutionWeightFn(cfg, state),
+            pickWeightFn(cfg, state),
         );
         if (index < 0) {
             return { wallpaper: null, exhausted: true };
@@ -3431,7 +3650,7 @@ function findNextWallpaper(cfg, state, wallpapers) {
                && ((cfg.DedupEnabled && state.seenIds.indexOf(String(wallpapers[index].id)) !== -1)
                    || isBlocked(wallpapers[index].id, blockedIds))) {
             if (cfg.LocalSortings === "random") {
-                var nextIndex = pickRandomIndex(wallpapers, usedIndices, state.seenIds, false, blockedIds, resolutionWeightFn(cfg, state));
+                var nextIndex = pickRandomIndex(wallpapers, usedIndices, state.seenIds, false, blockedIds, pickWeightFn(cfg, state));
                 if (nextIndex < 0) {
                     return { wallpaper: null, exhausted: true };
                 }
@@ -3475,7 +3694,7 @@ function pickWallpaper(cfg, state, wallpapers, preferRandom) {
     var blockedIds = state.blockedIds || [];
     var index = 0;
     if (preferRandom || cfg.LocalSortings === "random") {
-        index = pickRandomIndex(wallpapers, [], state.seenIds, cfg.DedupEnabled, blockedIds, resolutionWeightFn(cfg, state));
+        index = pickRandomIndex(wallpapers, [], state.seenIds, cfg.DedupEnabled, blockedIds, pickWeightFn(cfg, state));
     }
 
     if (cfg.DedupEnabled || blockedIds.length) {
@@ -3484,7 +3703,7 @@ function pickWallpaper(cfg, state, wallpapers, preferRandom) {
                && ((cfg.DedupEnabled && state.seenIds.indexOf(String(wallpapers[index].id)) !== -1)
                    || isBlocked(wallpapers[index].id, blockedIds))) {
             if (preferRandom || cfg.LocalSortings === "random") {
-                index = pickRandomIndex(wallpapers, [], state.seenIds, false, blockedIds, resolutionWeightFn(cfg, state));
+                index = pickRandomIndex(wallpapers, [], state.seenIds, false, blockedIds, pickWeightFn(cfg, state));
             } else {
                 index = (index + 1) % pageLength;
             }

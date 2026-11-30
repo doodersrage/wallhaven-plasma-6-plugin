@@ -8,6 +8,7 @@ Add **Wallhaven Control** to the panel:
 
 - Thumbnail (local cache when available) — **click** to open the Wallhaven page, **drag right/left** to like/dislike its tags
 - **History** button — popup scrubber of the last dozen wallpapers, click one to bring it back
+- Grid button next to the search field: browse thumbnails and pick one wallpaper (the search stays as it is)
 - Search field with recent-query chips and saved-search Apply/Save
 - Purity toggles (SFW / Sketchy / NSFW), trip-mode banner, auth/outage warnings
 - Countdown + pause state
@@ -93,6 +94,7 @@ MPRIS media keys work via `org.mpris.MediaPlayer2.wallhaven`. Wallhaven also *re
 ## 3.5 commands
 
 - `cancelwarm` — stop an in-progress cache warm
+- `show <wallpaper-id>` — show one wallpaper without changing the search
 - `copysearch [query]` — push search to other monitor sync groups
 
 ## Which monitor receives a command

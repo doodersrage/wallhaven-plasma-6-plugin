@@ -952,6 +952,24 @@ def write_control_file(content: str) -> None:
     NOTIFIER.file_written(CONTROL_FILE, content)
 
 
+_last_command_ts = 0
+_command_ts_lock = threading.Lock()
+
+
+def next_command_ts(count: int = 1) -> int:
+    """First of `count` consecutive command timestamps (ms), always above every earlier one.
+
+    Listeners drop any command whose timestamp is not newer than the last one
+    they saw, whichever screen it was for. Two commands in the same millisecond
+    (a screen answering a command right away) lost the second one.
+    """
+    global _last_command_ts
+    with _command_ts_lock:
+        first = max(int(time.time() * 1000), _last_command_ts + 1)
+        _last_command_ts = first + max(1, count) - 1
+        return first
+
+
 def write_command(cmd: str, group: str = "default", query: str = "") -> None:
     name = str(cmd or "").strip().lower()
     if not CONTROL_CMD_RE.match(name):
@@ -966,7 +984,7 @@ def write_command(cmd: str, group: str = "default", query: str = "") -> None:
     text = str(query or "")
     if len(text) > MAX_CONTROL_QUERY_CHARS:
         text = text[:MAX_CONTROL_QUERY_CHARS]
-    payload: dict[str, object] = {"cmd": name, "ts": int(time.time() * 1000), "group": target}
+    payload: dict[str, object] = {"cmd": name, "ts": next_command_ts(), "group": target}
     if text:
         payload["query"] = text
     write_control_file(json.dumps(payload))
@@ -989,7 +1007,7 @@ def write_command_fanout(cmd: str, group: str = "default", query: str = "") -> N
         text = text[:MAX_CONTROL_QUERY_CHARS]
     if name in _NAV_FANOUT and target == "default":
         groups = list_sync_groups()
-        base = int(time.time() * 1000)
+        base = next_command_ts(len(groups))
         commands = []
         for i, g in enumerate(groups):
             safe_group = re.sub(r"[^A-Za-z0-9_.-]", "_", str(g or "default"))[:64] or "default"
@@ -1121,7 +1139,7 @@ class WallhavenControl(dbus.service.Object):
 
     @dbus.service.method(INTERFACE, out_signature="s")
     def GetPluginVersion(self) -> str:
-        return "3.7.1"
+        return "3.8.0"
 
     @dbus.service.method(INTERFACE, out_signature="s")
     def ListMonitorStatuses(self) -> str:

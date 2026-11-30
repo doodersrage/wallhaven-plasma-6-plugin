@@ -35,6 +35,9 @@ Item {
     property string nextPreloadedUrl: ""
     property int cachedApiPage: 0
     property int requestId: 0
+    // Weighted searches: the one in use, and where each of the others left off.
+    property string activeWeightedSearch: ""
+    property var weightedStates: ({})
     property var activeXhrs: []
 
     function invalidateRequests() {
@@ -194,6 +197,9 @@ Item {
                         "curl", "-fsSL", "--max-time", "90", "-o", path, url,
                     ], function(reply) {
                         if (host._warmCancelRequested) {
+                            // Not verified, so it must not stay in the index.
+                            Wallhaven.releaseDiskCacheId(host._diskCacheIndex, id);
+                            diskCache.persistDiskCacheIndex();
                             showStatus(i18n("Cache warm cancelled (%1 new).", warmed), "info");
                             finishWarm();
                             return;
@@ -249,6 +255,50 @@ Item {
         favoritesId = state.favoritesId;
     }
 
+    // Pick the search for the next wallpaper. Each search keeps its own page and
+    // position; picking per fetched page instead would show ~24 wallpapers of
+    // one search in a row.
+    function rotateWeightedSearch(avoid) {
+        var entries = Wallhaven.weightedSearchesFor(cfg);
+        var next = entries.length ? Wallhaven.pickWeightedSearch(entries, Math.random(), avoid || "") : "";
+        if (next === activeWeightedSearch) {
+            return;
+        }
+        if (activeWeightedSearch) {
+            weightedStates[activeWeightedSearch] = {
+                apiData: apiData, cachedApiPage: cachedApiPage, searchQuery: searchQuery,
+                page: page, index: index, lastPage: lastPage, total: total,
+                totalShown: totalShown, usedIndices: usedIndices, randomSeed: randomSeed,
+            };
+        }
+        var saved = weightedStates[next] || null;
+        activeWeightedSearch = next;
+        apiData = saved ? saved.apiData : null;
+        cachedApiPage = saved ? saved.cachedApiPage : 0;
+        searchQuery = saved ? saved.searchQuery : "";
+        page = saved ? saved.page : 1;
+        index = saved ? saved.index : 0;
+        lastPage = saved ? saved.lastPage : 0;
+        total = saved ? saved.total : 0;
+        totalShown = saved ? saved.totalShown : 0;
+        usedIndices = saved ? saved.usedIndices : [];
+        randomSeed = saved ? saved.randomSeed : Wallhaven.createRandomSeed();
+    }
+
+    // Follower of a spanned wallpaper: show exactly the leader's image. Going
+    // through this screen's cache could pick a differently cropped copy.
+    function showSpanWallpaper(id, url) {
+        var wallpaper = Wallhaven.makeCachedWallpaper(id);
+        host.currentWallpaper = wallpaper;
+        host._showingPreviewFallback = false;
+        host._pendingWallpaperId = String(id || "");
+        host._pendingUsedCache = url.indexOf("file:") === 0;
+        host._pendingRemoteUrl = host._pendingUsedCache ? "" : url;
+        host.showImage(url, false);
+        updateAttribution(wallpaper);
+        host.publishStatus();
+    }
+
     function loadBlockedIds() {
         if (!host.configuration) {
             blockedIds = [];
@@ -298,6 +348,8 @@ Item {
         host._fetchRetryCount = 0;
         host._imageErrorCount = 0;
         host._cacheErrorSkipCount = 0;
+        activeWeightedSearch = "";
+        weightedStates = ({});
         randomSeed = Wallhaven.createRandomSeed();
         page = 1;
         index = 0;
@@ -334,6 +386,9 @@ Item {
     }
 
     function fetchFreshWallpaper(fromHistory) {
+        if (host.spanFollowing) {
+            return;
+        }
         if (host.effectiveOfflineOnly()) {
             // Prefer holding the current image during soft-offline; only pull
             // from cache when the screen would otherwise be empty.
@@ -345,6 +400,9 @@ Item {
         }
         if (busy) {
             return;
+        }
+        if (!activeWeightedSearch) {
+            rotateWeightedSearch();
         }
         invalidateRequests();
         busy = true;
@@ -377,6 +435,8 @@ Item {
             showStatus("");
             displayWallpaper(wallpaper, url, true);
             notifyRefresh(wallpaper);
+            // Before preloading, so what is preloaded is what comes next.
+            rotateWeightedSearch();
             preloadNext();
             endBusy();
         }
@@ -386,6 +446,7 @@ Item {
                 return;
             }
             if (!data || !data.data || !data.data.length) {
+                rotateWeightedSearch(activeWeightedSearch);
                 var emptyMsg = i18n("No wallpapers match your current filters.");
                 if (!host.wallpaperIsVisible()) {
                     if (tryOfflineFallback(emptyMsg) || host.bootstrapWallpaperFromCache()) {
@@ -464,6 +525,11 @@ Item {
             CollectionRotationIndex: cfg.CollectionRotationIndex,
             WallpaperOfDayEnabled: cfg.WallpaperOfDayEnabled,
             TagFavoritesJson: cfg.TagFavoritesJson,
+            WeightedSearchesEnabled: cfg.WeightedSearchesEnabled,
+            WeightedSearches: cfg.WeightedSearches,
+            ActiveWeightedSearch: activeWeightedSearch,
+            LearnFromLikes: cfg.LearnFromLikes,
+            TasteProfileJson: cfg.TasteProfileJson,
             PreferSharpMatches: cfg.PreferSharpMatches,
             WeatherReactiveEnabled: cfg.WeatherReactiveEnabled,
             WeatherTagCache: cfg.WeatherTagCache,
@@ -491,8 +557,8 @@ Item {
             usedIndices: usedIndices.slice(),
             seenIds: seenIds.slice(),
             blockedIds: blockedIds.slice(),
-            screenWidth: Math.round(host.width) || 1920,
-            screenHeight: Math.round(host.height) || 1080,
+            screenWidth: Math.round(host.imageAreaWidth) || 1920,
+            screenHeight: Math.round(host.imageAreaHeight) || 1080,
             searchQuery: searchQuery,
             favoritesUser: favoritesUser,
             favoritesId: favoritesId,
@@ -969,9 +1035,11 @@ Item {
             // Soft-offline with no local file — caller should pick another id.
             return false;
         }
+        host._showingPreviewFallback = false;
         host._pendingUsedCache = source.indexOf("file:") === 0;
         host._metrics = Wallhaven.recordFetchMetrics(host._metrics, 0, host._pendingUsedCache);
         host.showImage(source, immediate);
+        host.announceSpan(wallpaper && wallpaper.id, source);
         updateAttribution(wallpaper);
         host.writeVarietyMetadata(wallpaper, url);
         host.publishStatus();
@@ -1099,6 +1167,9 @@ Item {
     }
 
     function showOfflineWallpaper(fromHistory, immediate) {
+        if (host.spanFollowing) {
+            return;
+        }
         if (busy) {
             return;
         }
@@ -1295,6 +1366,13 @@ Item {
         }
         busy = false;
         host.loading = false;
+        if (host.spanFollowing) {
+            if (!fromSync) {
+                host.requestSpanNext();
+            }
+            return;
+        }
+        host.noteSpanAdvance();
         // Followers must not rebroadcast — that ping-ponged sync ticks forever.
         if (Wallhaven.shouldBroadcastSyncAdvance(fromSync)) {
             controlBus.broadcastSyncAdvance();
@@ -1313,12 +1391,18 @@ Item {
     }
 
     function nextWallpaper(fromHistory) {
+        if (host.spanFollowing) {
+            return;
+        }
         if (host.effectiveOfflineOnly()) {
             showOfflineWallpaper(fromHistory, false);
             return;
         }
         if (busy) {
             return;
+        }
+        if (!activeWeightedSearch) {
+            rotateWeightedSearch();
         }
         invalidateRequests();
         busy = true;
@@ -1351,6 +1435,8 @@ Item {
             showStatus("");
             displayWallpaper(wallpaper, url, false);
             notifyRefresh(wallpaper);
+            // Before preloading, so what is preloaded is what comes next.
+            rotateWeightedSearch();
             preloadNext();
             endBusy();
         }
@@ -1360,6 +1446,8 @@ Item {
                 return;
             }
             if (!data || !data.data || !data.data.length) {
+                // Let the next try use another search, not this empty one.
+                rotateWeightedSearch(activeWeightedSearch);
                 if (depth > 0 && activeRequest === requestId) {
                     showStatus(i18n("No more wallpapers match your current filters."), "warn");
                 }
@@ -1416,14 +1504,21 @@ Item {
     }
 
     function previousWallpaper() {
+        if (host.spanFollowing) {
+            showStatus(i18n("Spanned wallpaper: go back on the main (top-left) screen."), "info");
+            return;
+        }
         if (historyIndex <= 0) {
             showStatus(i18n("No previous wallpaper in history."), "info");
             return;
         }
         historyIndex--;
         var entry = history[historyIndex];
-        index = entry.index;
-        page = entry.page;
+        if (!activeWeightedSearch) {
+            // With weighted searches that position may belong to another search.
+            index = entry.index;
+            page = entry.page;
+        }
         displayWallpaper(entry.wallpaper, entry.url, true);
     }
     function clearPreloads() {

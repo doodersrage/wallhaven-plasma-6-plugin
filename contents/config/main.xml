@@ -76,6 +76,12 @@
         <entry name="SearchPresetsJson" type="String"><default>[]</default></entry>
         <entry name="DiskCacheIndexJson" type="String"><default>{"ids":[],"next":0,"categories":{},"purities":{},"tags":{}}</default></entry>
         <entry name="CacheNamespace" type="String"><default></default></entry>
+        <entry name="WeightedSearchesEnabled" type="Bool"><default>false</default></entry>
+        <entry name="WeightedSearches" type="String"><default></default></entry>
+        <entry name="LearnFromLikes" type="Bool"><default>false</default></entry>
+        <entry name="TasteProfileJson" type="String"><default>{}</default></entry>
+        <entry name="SpanScreens" type="Bool"><default>false</default></entry>
+        <entry name="CacheFileNamespace" type="String"><default></default></entry>
         <entry name="TimeOfDayEnabled" type="Bool"><default>false</default></entry>
         <entry name="DaySearch" type="String"><default></default></entry>
         <entry name="NightSearch" type="String"><default></default></entry>

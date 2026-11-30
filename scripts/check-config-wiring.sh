@@ -11,7 +11,7 @@ ENGINE_QML="${ROOT}/contents/ui/Engine.qml"
 
 # Runtime / engine-managed — no settings UI alias required.
 INTERNAL_KEYS=(
-    SeenIdsJson DiskCacheIndexJson CacheNamespace
+    SeenIdsJson DiskCacheIndexJson CacheNamespace CacheFileNamespace TasteProfileJson
     PreviewImage PreviewWallpaperId PreviewThumbUrl PreviewAttribution PreviewWallpaperDetails
     ApiKeyValid CollectionRotationIndex
     WeatherResolvedLat WeatherResolvedLon WeatherTagCache
@@ -31,6 +31,7 @@ CONFIG_OBJECT_REQUIRED=(
     OfflineOnlyMode MeteredCacheOnly WallpaperOfDayEnabled
     SmartOfflineEnabled OfflinePlaylistPinnedOnly PinnedCacheIdsJson
     SmartOfflineDayAware OfflineTagQuery
+    WeightedSearchesEnabled WeightedSearches LearnFromLikes TasteProfileJson
 )
 
 extract_xml_keys() {

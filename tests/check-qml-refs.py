@@ -59,6 +59,8 @@ INHERITED = {
     # Guarded by `typeof ... !== "undefined"`; provided by the hosting settings dialog.
     "config.qml": set("appearanceRoot".split()),
     "main.qml": set("configuration loading contextualActions".split()),
+    **{f"Settings{tab}.qml": {"appearanceRoot", "text", "model"}
+       for tab in ("Wallpapers", "Filters", "Slideshow", "Desktop", "Storage", "Maintenance")},
     "Timer": set("interval running repeat triggeredOnStart start stop restart".split()),
     "Image": set("source status sourceSize grabToImage".split()),
     "FileDialog": set("selectedFile currentFolder".split()),
@@ -251,6 +253,9 @@ class FileInfo:
                     # member access: record owner.member for known owners
                     if kind(i - 2) == "id" and val(i - 3) != ".":
                         self.member_uses.append((val(i - 2), v, line))
+                    elif val(i - 2) == "liveWallpaper" and val(i - 4) in ("settings", "root"):
+                        # settings.liveWallpaper.X / root.liveWallpaper.X
+                        self.member_uses.append(("liveWallpaper", v, line))
                     i += 1
                     continue
                 if nxt == ":" and val(i + 2) != ":":
@@ -361,6 +366,13 @@ def main() -> int:
                       else main_info.members.get("engine", set()))
     dbus_info = infos.get(UI / "DBusHelper.qml")
     dbus_members = (dbus_info.members.get("", set()) if dbus_info else main_info.members.get("dbusHelper", set()))
+    # The settings dialog: config.qml plus one Settings*.qml per tab.
+    config_info = infos[UI / "config.qml"]
+    dialog_members = config_info.members.get("", set()) | BASE_MEMBERS
+    tab_members = {
+        path.name[len("Settings"):-len(".qml")].lower() + "Tab": info.members.get("", set()) | BASE_MEMBERS
+        for path, info in infos.items() if path.parent == UI and path.name.startswith("Settings")
+    }
     problems: list[str] = []
     capitalized = {key for key in kcfg_keys(ROOT / "contents" / "config" / "main.xml") if key[:1].isupper()}
     for path in files:
@@ -390,7 +402,11 @@ def main() -> int:
                 problems.append(f"{rel}:{line}: Wallhaven.{member} is not defined in wallhaven.js")
             if not wallpaper_side:
                 continue
-            if path.name == "config.qml":
+            if path.name == "config.qml" or path.name.startswith("Settings"):
+                if owner == "settings" and member not in dialog_members:
+                    problems.append(f"{rel}:{line}: settings.{member} is not a member of config.qml")
+                if owner in tab_members and member not in tab_members[owner]:
+                    problems.append(f"{rel}:{line}: {owner}.{member} is not a member of its tab file")
                 # The settings dialog guards every call with `if (liveWallpaper.x)`,
                 # so a renamed/moved entry point would silently become a no-op.
                 if owner == "liveWallpaper" and member not in root_members:

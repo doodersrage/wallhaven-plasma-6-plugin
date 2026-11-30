@@ -95,33 +95,29 @@ import re
 from pathlib import Path
 root = Path(r"""${ROOT}""")
 # Brace-aware duplicate \`visible:\` in the same QML object (blank Plasma config UI).
-src = (root / "contents/ui/config.qml").read_text()
-depth = 0
-frames = []
 prop_re = re.compile(r"^(\s*)([A-Za-z_][\w.]*)\s*:")
-issues = []
-for li, line in enumerate(src.splitlines(), 1):
-    stripped = line.split("//", 1)[0]
-    opens = stripped.count("{")
-    closes = stripped.count("}")
-    m = prop_re.match(line)
-    if m and frames and m.group(2) == "visible":
-        frames[-1].setdefault("visible", []).append(li)
-    for _ in range(opens):
-        depth += 1
-        frames.append({})
-    for _ in range(closes):
-        if frames:
-            fr = frames.pop()
-            if len(fr.get("visible", [])) > 1:
-                issues.append(fr["visible"])
-        depth = max(0, depth - 1)
-if issues:
-    raise SystemExit(
-        "config.qml: duplicate visible: in same object at lines "
-        + "; ".join(",".join(map(str, g)) for g in issues)
-        + " (Plasma shows a blank wallpaper config panel)"
-    )
+ui = root / "contents/ui"
+for qml in [ui / "config.qml", *sorted(ui.glob("Settings*.qml"))]:
+    frames = []
+    issues = []
+    for li, line in enumerate(qml.read_text().splitlines(), 1):
+        stripped = line.split("//", 1)[0]
+        m = prop_re.match(line)
+        if m and frames and m.group(2) == "visible":
+            frames[-1].setdefault("visible", []).append(li)
+        for _ in range(stripped.count("{")):
+            frames.append({})
+        for _ in range(stripped.count("}")):
+            if frames:
+                fr = frames.pop()
+                if len(fr.get("visible", [])) > 1:
+                    issues.append(fr["visible"])
+    if issues:
+        raise SystemExit(
+            f"{qml.name}: duplicate visible: in same object at lines "
+            + "; ".join(",".join(map(str, g)) for g in issues)
+            + " (Plasma shows a blank wallpaper config panel)"
+        )
 PY
 
 python3 - <<PY
@@ -130,16 +126,26 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 root = Path(r"""${ROOT}""")
-config = (root / "contents/ui/config.qml").read_text()
-alias_targets = re.findall(r"property alias cfg_\w+:\s*([A-Za-z_][\w]*)\.", config)
-ids = set(re.findall(r"\bid:\s*([A-Za-z_][\w]*)", config))
-missing_ids = sorted(set(alias_targets) - ids)
-if missing_ids:
-    raise SystemExit(
-        "config.qml: property alias targets missing id: "
-        + ", ".join(missing_ids)
-        + " (Plasma shows a blank wallpaper config panel)"
-    )
+ui = root / "contents/ui"
+tab_files = sorted(ui.glob("Settings*.qml"))
+for qml in [ui / "config.qml", *tab_files]:
+    text = qml.read_text()
+    targets = re.findall(r"property alias cfg_\w+:\s*([A-Za-z_][\w]*)\.", text)
+    ids = set(re.findall(r"\bid:\s*([A-Za-z_][\w]*)", text))
+    missing_ids = sorted(set(targets) - ids)
+    if missing_ids:
+        raise SystemExit(
+            f"{qml.name}: property alias targets missing id: "
+            + ", ".join(missing_ids)
+            + " (Plasma shows a blank wallpaper config panel)"
+        )
+# Plasma only reads cfg_* from config.qml: each tab's must be forwarded under the same name.
+config = (ui / "config.qml").read_text()
+for qml in tab_files:
+    tab = qml.stem[len("Settings"):].lower() + "Tab"
+    for key in re.findall(r"property alias (cfg_\w+):", qml.read_text()):
+        if f"property alias {key}: {tab}.{key}\n" not in config:
+            raise SystemExit(f"config.qml: {key} from {qml.name} is not forwarded (the setting would never be saved)")
 
 path = root / "contents/config/main.xml"
 tree = ET.parse(path)
