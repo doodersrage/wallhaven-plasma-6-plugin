@@ -43,6 +43,11 @@
     </screenshot>
   </screenshots>
     <releases>
+    <release version="3.9.0" date="2026-11-30">
+      <description>
+        <p>Simpler settings: options that have no effect are hidden, one menu chooses the search type, and specialist options are in an Advanced section. The settings search now covers every option that applies, in your language.</p>
+      </description>
+    </release>
     <release version="3.8.0" date="2026-11-30">
       <description>
         <p>Visual search in the panel, weighted searches, learning from likes and one wallpaper spanned across all screens. Fixes cached wallpapers lost at login, KRunner, and the settings page sliding sideways when a text field is clicked.</p>

@@ -1,5 +1,5 @@
 Name:           wallhaven-plasma
-Version:        3.8.0
+Version:        3.9.0
 Release:        1%{?dist}
 Summary:        Wallhaven wallpaper plugin for KDE Plasma 6
 License:        GPL-2.0-or-later
@@ -63,6 +63,10 @@ sed -i 's|/home/USER/.local/share/wallhaven-plasma/tools|%{_datadir}/wallhaven-p
 %{_datadir}/applications/wallhaven-preset.desktop
 
 %changelog
+* Mon Nov 30 2026 Wallhaven Plasma Port <wallhaven@local> - 3.9.0-1
+- Shorter settings: unused options hidden, one search type menu, Advanced section
+- Settings search covers every option, in the user's language
+
 * Mon Nov 30 2026 Wallhaven Plasma Port <wallhaven@local> - 3.8.0-1
 - Visual search, weighted searches, learning from likes, spanned wallpapers
 - Keep the wallpaper cache across logins; KRunner entry where KRunner looks

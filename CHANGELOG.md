@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.9.0 — 2026-11-30
+
+### Changed
+- **All settings is shorter** — options that do nothing while the option they depend on is off are hidden (12 of them on the Slideshow tab), and so are headings with nothing below them. Anything that still has an effect stays visible. No option and no stored setting was removed
+- **One "Search type" menu** (One search, Day and night, Weekdays and weekends, Weighted mix) instead of three checkboxes that silently overrode each other. Existing settings are kept: with several on, the menu shows the one in use and changes nothing until you pick another. Essentials says when the search box is not the search in use
+- Categories and purity take one row each
+- Variety, colors for other programs, network timeouts and bug report tools moved to a folded **Advanced** section under Maintenance
+- Short notes explain the difference between saved searches and presets
+
+### Fixed
+- **Weighted searches: one search without results could stop new wallpapers** (since 3.8.0) — if it was picked first, nothing new was loaded at login until the next slideshow change, which never came with a manual slideshow; picked later, that change or "next" did nothing. The other searches are now tried at once, each at most once
+- **Settings search** — it only knew a fixed list of English words, and many options (most of the Filters tab) ignored it. It now searches the names, descriptions and menu choices on screen, in your language and with or without accents, includes hidden options (greyed out), shows the number of results on each tab and opens one that has some
+- The text in the settings search box was saved with the settings, so it could hide options the next time the dialog was opened
+- **Offline only**, **Metered network** and **Sync profiles** could not be turned off while greyed out, although they still had an effect; **Preload count** could not be changed without Adaptive preload
+- *Collection user* no longer appears for a local folder
+
+### Tests
+- What each tab shows, with and without a search, in English and German; clearing a search; the search-type menu with old conflicting settings
+- `validate-qml.sh` rejects form rows that set `visible` themselves
+
 ## 3.8.0 — 2026-11-30
 
 ### Added

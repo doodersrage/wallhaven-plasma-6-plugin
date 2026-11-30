@@ -6,13 +6,23 @@ Wallhaven is published on OpenDesktop / KDE Store:
 
 ## Updating the listing
 
-When you ship a new release (current: **3.8.0**):
+When you ship a new release (current: **3.9.0**):
 
 1. Build/publish: `./dev-helper.sh release` → GitHub Release + `wallhaven-plasma-X.Y.Z.tar.xz`
 2. Upload the new file on the product **Files** tab at [opendesktop.org/p/2368647](https://www.opendesktop.org/p/2368647/), and **archive the previous files** there: Plasma's *Get New Wallpaper Plugins* offers every active file in a picker, so old builds stay installable otherwise
 3. Paste release notes from `CHANGELOG.md` (the new version's section) into the store description / changelog field
 4. Replace screenshots if the UI changed (`./scripts/capture-screenshots.sh`)
 5. Confirm AppStream in git matches (`metainfo/org.robertsm.wallhaven.metainfo.xml` release entry)
+
+### 3.9.0 store blurb (copy/paste)
+
+```
+v3.9.0 — Simpler settings: options that have no effect are hidden, one menu
+chooses the search type, and specialist options are in an Advanced section.
+The settings search now works in your language and covers names, descriptions
+and menu choices. Your settings are kept. If you use the optional helper, run
+its setup command again after updating. Please install the newest file only.
+```
 
 ### 3.8.0 store blurb (copy/paste)
 

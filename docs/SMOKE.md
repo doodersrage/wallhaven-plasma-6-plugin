@@ -2,6 +2,14 @@
 
 Run after `./dev-helper.sh deploy` and before tagging a release.
 
+## 3.9 — things only a person can check
+
+- [ ] All settings: type in the search box: results on every tab, counts in the tab titles, focus stays in the box; clear it: everything is back on **every** tab
+- [ ] Typing in the search box alone does not enable **Apply**
+- [ ] **Search type**: pick each entry, Apply, reopen: the same entry and its fields are shown
+- [ ] Maintenance → **Show advanced options**: change a network timeout, Apply, reopen: the value is kept
+- [ ] Turn Ken Burns on and off: its options appear and disappear without the page jumping
+
 ## 3.8 — things only a person can check
 
 - [ ] Reboot: the last wallpaper is back on **every** screen, also with the network unplugged (issue #1; ideally on Fedora with a KDE Store install)
