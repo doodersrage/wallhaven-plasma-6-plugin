@@ -6,13 +6,23 @@ Wallhaven is published on OpenDesktop / KDE Store:
 
 ## Updating the listing
 
-When you ship a new release (current: **3.9.1**):
+When you ship a new release (current: **3.9.2**):
 
 1. Build/publish: `./dev-helper.sh release` → GitHub Release + `wallhaven-plasma-X.Y.Z.tar.xz`
 2. Upload the new file on the product **Files** tab at [opendesktop.org/p/2368647](https://www.opendesktop.org/p/2368647/), and **archive the previous files** there: Plasma's *Get New Wallpaper Plugins* offers every active file in a picker, so old builds stay installable otherwise
 3. Paste release notes from `CHANGELOG.md` (the new version's section) into the store description / changelog field
 4. Replace screenshots if the UI changed (`./scripts/capture-screenshots.sh`)
 5. Confirm AppStream in git matches (`metainfo/org.robertsm.wallhaven.metainfo.xml` release entry)
+
+### 3.9.2 store blurb (copy/paste)
+
+```
+v3.9.2 — Important if you use Variety watch: it no longer turns off day/night,
+weekday/weekend or weighted searches. Run the helper's setup command again
+after updating, then choose your search type again if it was turned off.
+Time capsules now last one day and leave your settings alone. Please install
+the newest file only.
+```
 
 ### 3.9.1 store blurb (copy/paste)
 

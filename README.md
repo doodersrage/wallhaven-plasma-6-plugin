@@ -2,7 +2,7 @@
 
 Fetch and cycle wallpapers from [wallhaven.cc](https://wallhaven.cc) on KDE Plasma 6: search, collections, favorites, slideshow effects, offline cache, presets, and full control from the panel, keyboard, KRunner, or D-Bus.
 
-**Current version:** 3.9.1  
+**Current version:** 3.9.2  
 **KDE Store / OpenDesktop:** [Wallhaven Extended (p/2368647)](https://www.opendesktop.org/p/2368647/)  
 **Releases:** [GitHub Releases](https://github.com/doodersrage/wallhaven-plasma-6-plugin/releases)
 
@@ -116,6 +116,10 @@ Full guide: [docs/CONTROL.md](docs/CONTROL.md).
 | [packaging/README.md](packaging/README.md) | Downstream packaging |
 
 ---
+
+## What's new in 3.9.2
+- Fixed: **Variety watch** turned off day/night and weekday/weekend searches (since 3.9.1) and weighted searches (since 3.8.0) whenever the helper started. **Update the helper too**; if your schedule was turned off, choose it again under *Search type*
+- **Time capsules last one day**: they work with any search type and browse mode, leave your settings alone, and your usual search is back the next day. Starting a search yourself ends one for that day
 
 ## What's new in 3.9.1
 - **Searches you start are always used**: panel, KRunner, command line and saved searches, and *Similar wallpapers*, switch to **One search** instead of being ignored while another search type is on. Your other searches are kept, and Undo brings the previous type back

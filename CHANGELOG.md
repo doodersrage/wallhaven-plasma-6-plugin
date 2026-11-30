@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.9.2 — 2026-11-30
+
+### Fixed
+- **Variety watch turned off day/night, weekday/weekend and weighted searches** (since 3.9.1 for the schedules, 3.8.0 for weighted searches) — it sent its search, at every start of the helper, like one the user starts, and those switch to *One search*. The 3.9.1 notes wrongly said Variety never does this. It now sends `autosearch`, which leaves the search type, Undo and time capsules alone. **Update the helper too** (run its setup command again). If your schedule was turned off, choose it again under *Search type*; its searches were kept. The *Apply Variety search* button counts as a search you start
+- **Time capsules replaced your search for good** — they also left the browse mode on Search and *Wallpaper of the day* off, and were announced but not used while another search type was on
+
+### Changed
+- **Time capsules last one day** — they take over with any search type and browse mode, then your usual search is back. They no longer change your settings, so nothing has to be restored, even if the computer was off at midnight. They start and end within a minute of midnight instead of up to an hour later. Starting a search, or changing the search in the settings, ends the capsule for that day; **Undo** in the panel brings it back after a search. The settings show which capsule is in use. A search replaced by an earlier capsule cannot be recovered
+
+### Tests
+- A capsule day with every search type, midnight, restarts, Undo, presets, the settings and Variety watch
+
 ## 3.9.1 — 2026-11-30
 
 ### Changed

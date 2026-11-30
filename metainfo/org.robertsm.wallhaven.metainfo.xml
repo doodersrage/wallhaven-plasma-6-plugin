@@ -43,6 +43,11 @@
     </screenshot>
   </screenshots>
     <releases>
+    <release version="3.9.2" date="2026-11-30">
+      <description>
+        <p>Variety watch no longer turns off schedules and weighted searches. Time capsules now last one day and leave your settings alone. Update the optional helper too.</p>
+      </description>
+    </release>
     <release version="3.9.1" date="2026-11-30">
       <description>
         <p>Searches you start yourself are now used even when day/night, weekday/weekend or weighted searches are on. Presets set the search type, and Undo, presets and sync profiles keep weighted searches.</p>

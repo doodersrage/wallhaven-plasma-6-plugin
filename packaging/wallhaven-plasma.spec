@@ -1,5 +1,5 @@
 Name:           wallhaven-plasma
-Version:        3.9.1
+Version:        3.9.2
 Release:        1%{?dist}
 Summary:        Wallhaven wallpaper plugin for KDE Plasma 6
 License:        GPL-2.0-or-later
@@ -63,6 +63,10 @@ sed -i 's|/home/USER/.local/share/wallhaven-plasma/tools|%{_datadir}/wallhaven-p
 %{_datadir}/applications/wallhaven-preset.desktop
 
 %changelog
+* Mon Nov 30 2026 Wallhaven Plasma Port <wallhaven@local> - 3.9.2-1
+- Variety watch no longer turns off schedules and weighted searches
+- Time capsules last one day and leave the settings alone
+
 * Mon Nov 30 2026 Wallhaven Plasma Port <wallhaven@local> - 3.9.1-1
 - Searches the user starts are used even when another search type is on
 - Presets set the search type; Undo, presets and sync profiles keep weighted searches

@@ -2,6 +2,13 @@
 
 Run after `./dev-helper.sh deploy` and before tagging a release.
 
+## 3.9.2 — things only a person can check
+
+- [ ] With **Day and night** on, add a time capsule for today (`MM-DD|search|label`) and Apply: its wallpapers and one notification per screen appear, the settings name the capsule, and Search type is still **Day and night**
+- [ ] Search from the panel: that search is used, also after logging out and in; Undo brings the capsule back
+- [ ] Leave a capsule on over midnight (also with the computer asleep): the usual search is back within a minute or so
+- [ ] With Variety watch and a schedule on, restart `wallhaven-dbus.service`: the schedule stays on
+
 ## 3.9.1 — things only a person can check
 
 - [ ] Search type **Day and night**, then search from the panel: that search is used and the settings show **One search**; Undo in the panel brings Day and night back
