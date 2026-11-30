@@ -2,7 +2,7 @@
 
 Fetch and cycle wallpapers from [wallhaven.cc](https://wallhaven.cc) on KDE Plasma 6: search, collections, favorites, slideshow effects, offline cache, presets, and full control from the panel, keyboard, KRunner, or D-Bus.
 
-**Current version:** 3.9.0  
+**Current version:** 3.9.1  
 **KDE Store / OpenDesktop:** [Wallhaven Extended (p/2368647)](https://www.opendesktop.org/p/2368647/)  
 **Releases:** [GitHub Releases](https://github.com/doodersrage/wallhaven-plasma-6-plugin/releases)
 
@@ -116,6 +116,11 @@ Full guide: [docs/CONTROL.md](docs/CONTROL.md).
 | [packaging/README.md](packaging/README.md) | Downstream packaging |
 
 ---
+
+## What's new in 3.9.1
+- **Searches you start are always used**: panel, KRunner, command line and saved searches, and *Similar wallpapers*, switch to **One search** instead of being ignored while another search type is on. Your other searches are kept, and Undo brings the previous type back
+- Presets set the search type too, unless they only change filters
+- Fixed: the wallpaper could change again by itself shortly after "next"; Undo, presets, share links and sync profiles left out weighted searches; and **Apply** could undo part of a preset
 
 ## What's new in 3.9.0
 - **Simpler settings**: options that have no effect are hidden, one **Search type** menu replaces three checkboxes, and specialist options are in a folded **Advanced** section. Your settings are kept

@@ -2,6 +2,11 @@
 
 Run after `./dev-helper.sh deploy` and before tagging a release.
 
+## 3.9.1 — things only a person can check
+
+- [ ] Search type **Day and night**, then search from the panel: that search is used and the settings show **One search**; Undo in the panel brings Day and night back
+- [ ] In the settings, apply a preset while **Weekdays and weekends** is on, click Apply, reopen: the preset's search is still used
+
 ## 3.9 — things only a person can check
 
 - [ ] All settings: type in the search box: results on every tab, counts in the tab titles, focus stays in the box; clear it: everything is back on **every** tab

@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.9.1 — 2026-11-30
+
+### Changed
+- **A search you start yourself is now always used** — with day/night or weekday/weekend searches on, a search from the panel, KRunner, D-Bus or the command line, a copied search, a saved search or *Similar wallpapers* was stored but not used (*Similar wallpapers* also with a weighted mix). These now switch the search type to **One search**. The other searches are kept, and **Undo** brings the previous type back. Time capsules and Variety never change the search type. A note in the settings says so
+- **Presets set the search type**: their own, or One search if they only have a search. Presets with only filters leave it alone
+
+### Fixed
+- **The wallpaper could change again by itself within 45 seconds of "next"** — going to the next wallpaper cancels requests that are still running (such as its details, loaded with an API key or attribution on). A cancelled request was taken for a lost connection, so the next connectivity check "reconnected" with a new wallpaper, and Wallhaven was reported as unhealthy. Some requests were also not cancelled at all
+- Undo, presets, share links and sync profiles left out weighted searches
+- Applying a preset in the settings did not update the weekday/weekend and weighted fields, so **Apply** put the old values back
+- Importing a preset from a link can be undone
+
+### Tests
+- Cancelled requests are not an outage, real failures still are
+- Every search a user can start, with each search type and Undo; time capsules keep the schedule; presets in the settings dialog
+
 ## 3.9.0 — 2026-11-30
 
 ### Changed
