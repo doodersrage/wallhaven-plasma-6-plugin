@@ -2,6 +2,16 @@
 
 Run after `./dev-helper.sh deploy` and before tagging a release.
 
+## 3.8 — things only a person can check
+
+- [ ] Reboot: the last wallpaper is back on **every** screen, also with the network unplugged (issue #1; ideally on Fedora with a KDE Store install)
+- [ ] KDE Store-style install without the helper: settings show the setup command; *Copy command* works on Wayland; running it clears the message
+- [ ] KRunner lists Wallhaven after a deploy and re-login (`wh next`)
+- [ ] Panel widget: grid button opens thumbnails, *More* adds some, a click shows that wallpaper
+- [ ] Span screens on for all screens: the image lines up across the edges, also with different scale factors; *Next* on either screen changes both
+- [ ] Turn Span screens off on one screen: within about 2.5 minutes the other is a normal wallpaper again
+- [ ] Open every settings tab, change something in each, Apply, reopen: all values are kept
+
 ## 3.7 — things only a person can check
 
 - [ ] Change the search text in settings and click **Apply**: the wallpaper refetches once, without pressing Reload

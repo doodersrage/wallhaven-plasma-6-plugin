@@ -43,6 +43,11 @@
     </screenshot>
   </screenshots>
     <releases>
+    <release version="3.8.0" date="2026-11-30">
+      <description>
+        <p>Visual search in the panel, weighted searches, learning from likes and one wallpaper spanned across all screens. Fixes cached wallpapers lost at login, KRunner, and the settings page sliding sideways when a text field is clicked.</p>
+      </description>
+    </release>
     <release version="3.7.1" date="2026-10-16">
       <description>
         <p>The Essentials settings page now shows the Ken Burns (slow pan/zoom) and parallax effects, so a moving wallpaper is easy to trace back to its setting.</p>

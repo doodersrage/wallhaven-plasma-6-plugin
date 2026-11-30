@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.8.0 — 2026-11-30
+
+### Added
+- **Visual search in the panel widget** — the grid button next to the search field lists thumbnails; click one to show it without changing your search. Also as `wallhaven-ctl.sh show <id>`. Lists SFW, plus sketchy when that is on; never NSFW, because the API key stays with the wallpaper
+- **Weighted searches** (All settings → Wallpapers) — mix searches, e.g. `70|landscape` and `30|space`. The mix is per wallpaper, not per result page
+- **Learn from likes** (All settings → Filters) — likes and dislikes change how often similar wallpapers come up instead of adding tags to your search. Search results have no tags, so new results are compared by category and colors, cached ones also by tags. Stored locally, not included in settings exports
+- **Span screens** (All settings → Desktop) — one wallpaper across all screens, chosen by the top-left one. Needs the helper and the option on for every screen; a screen that does not hear from the others stays a normal wallpaper
+- **Helper setup for KDE Store installs** — the Store package contains the helper but nothing registered it. `tools/install-helper.sh` does (no sudo; `--uninstall` removes it), and the settings dialog shows the exact command with a *Copy command* button and what needs the helper
+
+### Fixed
+- **Wallpaper cache lost at login** — cache file names followed the screen name. If that was not known yet when Plasma started, or a connector was renamed, every cached file looked missing and its entry was deleted for good. The name is now stored once and kept, and no entry is dropped before it is known. New setups get their own name, so activities and swapped monitors no longer overwrite each other's files
+- **Cache entries without a file, or with another wallpaper's image** — a slot was reserved before the image was captured and stayed reserved when the capture was dropped or the save failed. Cancelling a cache warm-up could leave one too
+- **Blank desktop with an empty cache and no network** — the last settings preview is shown until a wallpaper can be loaded
+- **The settings page slid in from the right whenever a text field was clicked** (also in 3.7.1) — one long help text in a hidden tab made the fields of every tab wider than the window, so Kirigami tried to scroll to them and sprang back. Help texts and text fields now have a set width; multi-line fields wrap instead of growing with their text
+- **Commands lost when sent in the same millisecond** — the helper could give two commands the same timestamp, and screens drop the second as a duplicate. With spanned screens, "next" on a screen other than the main one was sometimes ignored (3 of 14 test runs). The helper now always issues increasing timestamps
+- **KRunner never listed the plugin** — its entry was installed to `krunner/dplugins`; KRunner only reads `krunner/dbusplugins`. Fixed in `dev-helper.sh` and all packages
+- **The RPM could not be built** — no `Source0`, `%autosetup` expected a top-level directory, and Windows line endings in `wallhaven-preset.desktop` broke RPM's dependency generator
+- Windows line endings in 17 files, including the service templates (`.gitattributes` keeps them out; they also broke `wallhaven-bot-example.py` when run directly)
+
+### Changed
+- `config.qml` split into one file per tab (`Settings*.qml`): 4396 → about 1600 lines. No setting was renamed or removed
+
+### Tests
+- Runtime: late cache name, preview fallback, weighted searches, `show`, learning, visual search, every on/off setting through its tab, and spanning with two wallpaper processes on two virtual screens
+- `tests/test-install-helper.sh` (throwaway HOME); the reference checker covers `settings.*` and tab members; packaging checks for `Source0`, line endings and the KRunner directory
+
 ## 3.7.1 — 2026-10-16
 
 ### Changed
